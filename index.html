@@ -52,6 +52,7 @@ a.link{display:inline-flex;align-items:center;min-height:44px}
 .day.next{border:3px solid var(--acc);background:var(--soft);padding-block:26px;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 22%,transparent)}
 .day.next .mute{color:var(--ink)}
 .now{font-size:14px;font-weight:700;color:var(--acc);text-align:right;line-height:1.2}
+.al{background:var(--soft);border-radius:18px;padding:22px 18px 18px;text-align:center}.al p{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-bottom:16px}.al .sec{border-color:var(--mute)}
 .day.abs{margin-top:22px;padding-block:10px}.day.abs b{font-size:19px}
 .res{background:var(--kit);color:#fff;border-radius:16px;padding:12px 16px;width:100%;text-align:left;margin-bottom:4px;font-weight:650}
 @media (prefers-color-scheme:dark){.res{color:#1c0d05}}
@@ -177,7 +178,7 @@ const LOS=[[
 
 /* ---------- schermen ---------- */
 // scherm: home, oef, klaar. blad: keuzepaneel open. view: 0 push, 1 pull, 2 legs, 3 abs
-let G=null,scherm='home',blad=false,view=0,klaar=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let G=null,door=null,scherm='home',blad=false,view=0,klaar=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const app=document.getElementById('app'),KORT=['PU','PL','LE'],MAT=[[2,'Zonder gewichten'],[0,'Zonder bank'],[1,'Met bank']];
 const aantal=i=>view===3?[2,4,6][i]:LV[i][1],minuten=i=>view===3?[8,15,25][i]:LV[i][2];
 const bron=()=>view===3?ABS:S.mat===2?LOS[view]:EX[view],top3=()=>{let l=2;while(l&&aantal(l)>bron().length)l--;return l},niveau=()=>Math.min(S.level,top3());
@@ -307,7 +308,7 @@ function home(){
  <ul class="week" aria-label="Laatste 7 dagen">${dagen.map((d,i)=>{const x=S.sessies.filter(q=>new Date(q.t).toDateString()===d.toDateString()),c=x.filter(q=>q.d<3).at(-1),ab=x.some(q=>q.d===3);
   return`<li class="${i===6?'nu':''}" aria-label="${d.toLocaleDateString('nl-BE',{weekday:'long'})}: ${[c&&DAYS[c.d],ab&&'abs'].filter(Boolean).join(' en ')||'niet getraind'}"><b class="${c?'vol':''}">${c?KORT[c.d]:''}</b><span>${d.toLocaleDateString('nl-BE',{weekday:'short'}).slice(0,2)}</span><em class="${ab?'ab':''}">${ab?'AB':''}</em></li>`}).join('')}</ul>
  ${vers()?`<button class="res" data-verder>Verder met ${DAYS[S.draft.d].toLowerCase()}, oefening ${S.draft.i+1}</button>`:''}
- ${[0,1,2].map(d=>`<button class="day ${d===S.next?'next':''}" data-day="${d}"><span><b>${DAYS[d]}</b><span class="mute">${SUB[d]}</span></span>${d===S.next?'<span class="now">Nu aan<br>de beurt</span>':''}</button>`).join('')}
+ ${S.sessies.some(q=>q.d<3&&new Date(q.t).toDateString()===nu.toDateString())&&door!==nu.toDateString()?'<div class="al"><p>Vandaag al getraind</p><button class="sec" data-door>Toch doorgaan</button></div>':[0,1,2].map(d=>`<button class="day ${d===S.next?'next':''}" data-day="${d}"><span><b>${DAYS[d]}</b><span class="mute">${SUB[d]}</span></span>${d===S.next?'<span class="now">Nu aan<br>de beurt</span>':''}</button>`).join('')}
  <button class="day abs" data-day="3"><span><b>Abs</b><span class="mute">Los van je cyclus</span></span></button>
  ${S.undo?'<div class="note"><span class="mute">Laatste sessie bewaard</span><button class="link" data-undo>Ongedaan maken</button></div>':''}<div class="online">${S.vuil?'<button data-nu>Nog niet online bewaard</button>':'<span>Online bewaard</span>'}</div><div style="height:14px;flex:none"></div>`}
 const paneel=()=>`<div class="dim" data-dicht></div><section class="blad" role="dialog" aria-modal="true" aria-label="${DAYS[view]}"><button class="greep" data-dicht aria-label="Sluiten"></button>${zone('duur')}${view===3?'':zone('mat')}<p class="mute som" id="som"></p><button class="go" data-start>Start</button></section>`;
@@ -329,6 +330,7 @@ let clock=0,prev=0;const yaw={};let drag=null,moved=false;
 function draw(){const c=app.querySelector('canvas');if(c&&G)G(c,c.dataset.g,(1-Math.cos(clock/3400*2*Math.PI))/2,S.mat===1&&view!==3,yaw[c.dataset.g]||0)}
 function tick(n){if(!paused&&scherm==='oef'){clock+=Math.min(n-prev,60);draw()}prev=n;requestAnimationFrame(tick)}
 function rondAf(){
+ door=null;
  stopRust();
  const t=Date.now(),keys=[],rij=list().map(e=>{const c=S.draft.ex[e.n];return[e.n,c&&c.ok.some(Boolean)?regel(e,{w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)}):'']});
  for(const[n,c]of Object.entries(S.draft.ex))if(c.ok.some(Boolean)){(S.log[n]=S.log[n]||[]).push({t,w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)});keys.push(n)}
@@ -346,6 +348,7 @@ telefoon.addEventListener('click',ev=>{
  if('day' in d){view=+d.day;scherm='home';blad=true}
  else if('home' in d)scherm='home';
  else if('start' in d){if(!vers()||S.draft.d!==view)S.draft={v:2,d:view,t:Date.now(),ex:{}};S.draft.i=0;S.draft.keuze=[S.level,S.mat];S.undo=null;clock=0;blad=false;scherm='oef'}
+ else if('door' in d)door=new Date().toDateString();
  else if('verder' in d){view=S.draft.d;[S.level,S.mat]=S.draft.keuze;scherm='oef'}
  else if('stap' in d){S.draft.i+=+d.stap;clock=0}
  else if('finish' in d)rondAf();
@@ -359,7 +362,8 @@ telefoon.addEventListener('pointerdown',e=>{const z=e.target.closest('.zone');if
 telefoon.addEventListener('pointermove',e=>{if(zoneEl)sleep(zoneEl,e.clientX);else if(greepY!==null&&e.clientY-greepY>40){greepY=null;sluit()}});
 telefoon.addEventListener('pointerup',e=>{if(zoneEl)sleep(zoneEl,e.clientX);zoneEl=greepY=null});
 telefoon.addEventListener('pointercancel',()=>zoneEl=greepY=null);
-telefoon.addEventListener('keydown',e=>{const z=e.target.closest('.zone');if(e.key==='Escape'&&blad)sluit();if(!z)return;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();kies(z.dataset.zone,zoneVan(z.dataset.zone,huidig()).v+d)}});
+telefoon.addEventListener('keydown',e=>{const z=e.target.closest('.zone');if(!z)return;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();kies(z.dataset.zone,zoneVan(z.dataset.zone,huidig()).v+d)}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&blad)sluit()});
 addEventListener('resize',()=>{document.querySelectorAll('.zone').forEach(z=>z.dataset.n='');vul()});
 app.addEventListener('pointerdown',e=>{moved=false;if(e.target.dataset.g)drag={k:e.target.dataset.g,x:e.clientX,y0:yaw[e.target.dataset.g]||0}});
 addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>5)moved=true;if(moved){yaw[drag.k]=drag.y0-d*.011;if(paused)draw()}});
