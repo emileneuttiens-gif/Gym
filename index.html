@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<meta name="theme-color" media="(prefers-color-scheme:light)" content="#eceee8">
+<meta name="theme-color" media="(prefers-color-scheme:dark)" content="#121714">
+<title>Gym</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+:root{--bg:#eceee8;--card:#fbfcf9;--ink:#18211c;--mute:#5a665f;--line:#cfd5cc;--acc:#0b6549;--on:#fff;--soft:#d6e6dc;--kit:#b3431c;--mv:#0b7a56;--st:#c2b393;--db:#262d29}
+@media (prefers-color-scheme:dark){:root{--bg:#121714;--card:#1b221e;--ink:#edf1ec;--mute:#a0aca4;--line:#354039;--acc:#6cc9a3;--on:#0c1a13;--soft:#22392e;--kit:#f0895f;--mv:#4fc793;--st:#c4b799;--db:#f3f5f0}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.phone{position:relative;height:100dvh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+.stat{display:none}
+#app{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;padding:calc(16px + env(safe-area-inset-top)) 18px 0}
+@media (min-width:431px) and (min-height:480px){
+ body{display:grid;place-items:center;background:var(--line)}
+ .phone{width:390px;height:min(844px,calc(100dvh - 32px));border:11px solid #0c0f0d;border-radius:54px;box-shadow:0 24px 60px rgb(0 0 0/.28)}
+ .stat{display:flex;justify-content:space-between;align-items:center;padding:12px 26px 4px;font-size:15px;font-weight:650;font-variant-numeric:tabular-nums}
+ .stat i{width:92px;height:24px;border-radius:12px;background:#0c0f0d}.stat span{width:44px}
+}
+h1{font-size:32px;line-height:1.1;margin:0;letter-spacing:-.02em}
+h2{font-size:18px;line-height:1.2;margin:0}
+p{margin:0}
+.mute{color:var(--mute);font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--kit);outline-offset:2px}
+.link{color:var(--acc);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:0}
+a.link{display:inline-flex;align-items:center;min-height:44px}
+.go{width:100%;min-height:56px;background:var(--acc);color:var(--on);border-radius:16px;padding:14px;font-weight:650;font-size:18px}
+.sec{width:100%;min-height:56px;border:1.5px solid var(--line);border-radius:16px;padding:14px;font-weight:600;font-size:18px}
+.foot{position:sticky;bottom:-1px;margin:auto -18px 0;padding:12px 18px calc(16px + env(safe-area-inset-bottom));background:var(--bg);display:flex;gap:10px;z-index:2}
+.foot .sec{flex:0 0 112px}
+/* start */
+.week{display:flex;justify-content:space-between;margin:20px 0 26px;padding:0;list-style:none}
+.week li{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px;color:var(--mute);width:42px}
+.week b{width:42px;height:42px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:700;color:var(--ink)}
+.week .vol{background:var(--acc);border-color:var(--acc);color:var(--on)}
+.week .nu{color:var(--ink);font-weight:700}.week .nu b{border-color:var(--ink);border-width:2.5px}
+.week em{font-style:normal;font-size:12px;line-height:16px;height:16px;padding:0 5px;border-radius:8px}
+.week em.ab{background:var(--soft);color:var(--ink);font-weight:650}
+.day{display:flex;width:100%;align-items:center;justify-content:space-between;gap:10px;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin-top:12px}
+.day b{font-size:25px;display:block;letter-spacing:-.01em;line-height:1.2}
+.day.next{border:3px solid var(--acc);background:var(--soft);padding-block:26px;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 22%,transparent)}
+.day.next .mute{color:var(--ink)}
+.now{font-size:14px;font-weight:700;color:var(--acc);text-align:right;line-height:1.2}
+.day.abs{margin-top:22px;padding-block:10px}.day.abs b{font-size:19px}
+.res{background:var(--kit);color:#fff;border-radius:16px;padding:12px 16px;width:100%;text-align:left;margin-bottom:4px;font-weight:650}
+@media (prefers-color-scheme:dark){.res{color:#1c0d05}}
+.note{margin-top:12px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* schuifzone */
+.zone{position:relative;height:54px;border-radius:27px;background:var(--card);border:1.5px solid var(--line);touch-action:pan-y;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.zone span{position:absolute;top:0;bottom:0;display:grid;place-items:center;transform:translateX(-50%);font-size:15px;line-height:1.1;text-align:center;color:var(--mute);pointer-events:none;font-variant-numeric:tabular-nums;transition:color .15s,opacity .15s}
+.zone .pil{position:absolute;top:3px;bottom:3px;border-radius:24px;background:var(--acc);transform:translateX(-50%);transition:left .2s cubic-bezier(.3,.9,.4,1),background .15s;display:grid;place-items:center;font-weight:700;font-size:17px;color:var(--on);pointer-events:none;white-space:nowrap}
+.zone .on{color:var(--on);font-weight:650}.zone .uit{opacity:.38}.zone .weg{opacity:0}
+.getal .pil{width:78px;background:var(--ink);color:var(--bg)}.getal.raad .pil{background:var(--acc);color:var(--on)}
+.getal .tip{color:var(--acc);font-weight:800;font-size:17px;margin:0}
+.getal .tip:after{content:'';position:absolute;bottom:5px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+/* paneel */
+.dim{position:absolute;inset:0;background:rgb(0 0 0/.5);z-index:3;border-radius:inherit}
+.blad{position:absolute;left:0;right:0;bottom:0;z-index:4;background:var(--bg);border-radius:28px 28px 0 0;padding:0 18px calc(20px + env(safe-area-inset-bottom));display:grid;gap:14px;animation:op .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes op{from{transform:translateY(100%)}}
+.greep{width:100%;min-height:36px;display:grid;place-items:center;touch-action:none}.greep:before{content:'';width:40px;height:5px;border-radius:3px;background:var(--mute)}
+.som{text-align:center}
+@media (prefers-reduced-motion:reduce){.blad{animation:none}.zone .pil{transition:none}}
+/* oefening */
+.top{display:flex;justify-content:space-between;align-items:center;margin-top:-6px}
+.bars{display:flex;gap:5px;margin:2px 0 12px}.bars i{flex:1;height:5px;border-radius:3px;background:var(--line)}.bars .on{background:var(--acc)}
+.fig{display:block;width:calc(100% + 36px);margin:0 -18px;padding:0;background:var(--soft);flex:none}
+.fig canvas{display:block;width:100%;aspect-ratio:4/3;touch-action:pan-y;cursor:grab}
+.fig{position:relative}.hint{position:absolute;left:0;top:0;line-height:44px;pointer-events:none;font-size:14px;color:var(--ink)}
+.kijk{position:absolute;right:-10px;top:0;font-size:14px;font-weight:600;padding:0 10px;color:var(--ink)}.toon{font-weight:600;font-size:15px;color:var(--acc);align-self:flex-start;padding:0}.figw{position:relative;margin-bottom:14px;flex:none}
+.oef h1{font-size:27px}
+.dose{font-weight:600;margin:3px 0 0}
+.prev{font-size:15px;color:var(--mute)}
+.oef .zone{margin-top:12px}
+.sets{display:flex;gap:8px;margin:12px 0 16px}
+.sets button{flex:1;min-height:54px;font-weight:650;border:1.5px solid var(--line);border-radius:12px}
+.sets button{font-variant-numeric:tabular-nums}.sets .telt{background:linear-gradient(to right,var(--acc) var(--r),color-mix(in srgb,var(--acc) 55%,var(--bg)) var(--r))!important}.rust{font-weight:700;font-variant-numeric:tabular-nums;color:var(--acc)}
+.sets [aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--on);font-weight:650}
+.cue{margin:0 0 8px;padding-left:20px}.cue li{margin-bottom:4px}
+details{font-size:15px}summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}summary:before{content:'+';width:18px}details[open] summary:before{content:'−'}
+.online{display:flex;justify-content:center;margin-top:10px}.online>*{font-size:15px;color:var(--mute);padding:0 12px;min-height:44px;display:flex;align-items:center}
+/* klaar */
+.done{list-style:none;padding:0;margin:20px 0 24px}.done li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.done span:last-child{text-align:right;font-weight:600}
+.ask{background:var(--soft);border-radius:18px;padding:18px;margin-bottom:20px}.ask h2{font-size:22px;margin-bottom:12px}.ask .sec{margin-top:10px;border-color:var(--mute)}
+</style>
+</head>
+<body><div class="phone"><div class="stat" aria-hidden="true"><span id="uur"></span><i></i><span></span></div><main id="app"></main><div id="lade"></div></div>
+<script>
+const DAYS=['Push','Pull','Legs','Abs'],SUB=['Borst, schouders, triceps','Rug, achterkant schouders, biceps','Benen, billen, kuiten','Buik en zijkant van je romp'];
+const LV=[['Kort',3,20],['Middellang',5,35],['Lang',7,50]];
+let S={next:0,level:0,mat:null,weg:{},gewist:[],vuil:false,last:null,undo:null,log:{},draft:null};
+try{S={...S,...JSON.parse(localStorage.getItem('training')||'{}')}}catch(e){}
+if(S.mat===null)S.mat=S.bench?1:0;
+const save=()=>{try{localStorage.setItem('training',JSON.stringify(S))}catch(e){}};
+
+const lerp=(a,b,t)=>a+(b-a)*t;
+
+/* ---------- push, belangrijkste eerst ---------- */
+const PUSH=[
+ {n:'Floor press',f:'press',d:'3 × 8–12 · beide dumbbells',c:['Ellebogen schuin langs je romp, niet recht opzij.','Laat je bovenarmen de vloer zacht raken en duw op.'],q:'dumbbell floor press',
+  b:{n:'Bench press',c:['Schouderbladen naar elkaar, voeten vlak op de grond.','Zak tot naast je borst en duw recht omhoog.'],q:'dumbbell bench press'}},
+ {n:'Shoulder press',f:'ohp',d:'3 × 8–12 · beide dumbbells',c:['Buik en billen aangespannen, onderrug niet hol trekken.','Start op schouderhoogte, eindig boven je hoofd.'],q:'standing dumbbell shoulder press'},
+ {n:'Lateral raise',f:'lateral',d:'3 × 12–20 · licht gewicht',c:['Hef opzij tot schouderhoogte, ellebogen licht gebogen.','Niet zwaaien; laat traag zakken.'],q:'dumbbell lateral raise'},
+ {n:'Overhead triceps extension',f:'ohext',one:1,d:'3 × 10–15 · één dumbbell, twee handen',c:['Bovenarmen naast je hoofd houden.','Alleen je onderarmen bewegen: achter je hoofd zakken, dan strekken.'],q:'overhead dumbbell triceps extension two hands'},
+ {n:'Push-up',f:'pushup',bw:1,d:'3 × zoveel als netjes lukt',c:['Lichaam in één rechte lijn, buik aangespannen.','Te zwaar? Steun op je knieën.'],q:'push up proper form',
+  b:{n:'Incline press',f:'incline',bw:0,d:'3 × 8–12 · beide dumbbells',c:['Zet de rugleuning op ongeveer 30 graden.','Zak tot naast je bovenborst en duw recht omhoog.'],q:'incline dumbbell press'}},
+ {n:'Floor fly',f:'fly',d:'3 × 12–15 · licht gewicht',c:['Ellebogen licht gebogen en vast in die hoek.','Open tot je armen de vloer raken, sluit in een boog.'],q:'dumbbell floor fly',v:'Gezien vanaf je hoofd',
+  b:{n:'Bench fly',c:['Ellebogen licht gebogen en vast in die hoek.','Open tot borsthoogte, niet dieper dan comfortabel.'],q:'dumbbell chest fly'}},
+ {n:'Lying triceps extension',f:'skull',d:'3 × 10–15 · beide dumbbells, licht starten',c:['Bovenarmen blijven recht omhoog staan.','Zak gecontroleerd tot naast je hoofd en strek.'],q:'lying dumbbell triceps extension'}
+];
+
+/* ---------- pull ---------- */
+const PULL=[
+ {n:'Bent-over row',f:'row',d:'3 × 8–12 · beide dumbbells',c:['Buig vanuit je heupen, rug recht, knieën licht gebogen.','Trek je ellebogen langs je romp naar achter.'],q:'dumbbell bent over row',
+  b:{n:'Chest-supported row',f:'csrow',c:['Lig met je borst op de schuine leuning, ongeveer 30 graden.','Trek je ellebogen langs je romp omhoog.'],q:'chest supported dumbbell row'}},
+ {n:'Rear delt fly',f:'rear',d:'3 × 12–20 · licht gewicht',c:['Buig vanuit je heupen, rug recht.','Open je armen opzij, ellebogen licht gebogen, zonder te zwaaien.'],q:'bent over dumbbell rear delt fly'},
+ {n:'Bicep curl',f:'curl',sr:10,d:'3 × 8–12 · beide dumbbells',c:['Bovenarmen stil naast je romp.','Laat traag zakken en leun niet naar achter.'],q:'standing dumbbell bicep curl'},
+ {n:'Pullover op de vloer',f:'pullover',one:1,d:'3 × 10–15 · één dumbbell, twee handen',c:['Armen bijna gestrekt, onderrug tegen de vloer.','Zak achter je hoofd zover als comfortabel is en trek terug.'],q:'dumbbell pullover floor',
+  b:{n:'Pullover op de bank',c:['Lig in de lengte op de bank, armen bijna gestrekt.','Zak achter je hoofd zover als comfortabel is en trek terug.'],q:'dumbbell pullover bench'}},
+ {n:'Hammer curl',f:'hammer',d:'3 × 8–12 · beide dumbbells',c:['Handpalmen naar elkaar gericht.','Bovenarmen stil naast je romp.'],q:'dumbbell hammer curl'},
+ {n:'One-arm row',f:'onerow',one:1,d:'3 × 8–12 per kant · één dumbbell',c:['Steun met je vrije hand op je voorste bovenbeen.','Trek je elleboog naar je heup, romp niet meedraaien.'],q:'one arm dumbbell row standing'},
+ {n:'Wide row',f:'wide',d:'3 × 10–15 · beide dumbbells',c:['Zelfde houding als bij de bent-over row.','Ellebogen wijd opzij, knijp je schouderbladen samen.'],q:'wide grip dumbbell row elbows out'}
+];
+/* ---------- legs ---------- */
+const LEGS=[
+ {n:'Goblet squat',f:'squat',one:1,d:'3 × 10–15 · één dumbbell voor je borst',c:['Knieën in de richting van je tenen, hele voet op de grond.','Zak zo diep als je rug recht blijft.'],q:'dumbbell goblet squat'},
+ {n:'Romanian deadlift',f:'rdl',d:'3 × 8–12 · beide dumbbells',c:['Duw je heupen naar achter, rug recht, knieën licht gebogen.','Hou de dumbbells dicht bij je benen.'],q:'dumbbell romanian deadlift'},
+ {n:'Reverse lunge',f:'lunge',d:'3 × 8–12 per been · beide dumbbells',c:['Stap naar achter en zak recht naar beneden.','Duw je terug op via je voorste voet.'],q:'dumbbell reverse lunge',
+  b:{n:'Bulgarian split squat',f:'bulg',c:['Achterste voet op de bank, voorste voet ver genoeg naar voren.','Zak recht naar beneden en duw op via je voorste voet.'],q:'dumbbell bulgarian split squat'}},
+ {n:'Glute bridge',f:'bridge',one:1,d:'3 × 10–15 · één dumbbell op je heupen',c:['Duw via je hielen je heupen omhoog.','Knijp bovenaan je billen samen, onderrug niet hol trekken.'],q:'dumbbell glute bridge',
+  b:{n:'Hip thrust',f:'thrust',c:['Schouderbladen op de rand van een bank die niet kan schuiven.','Duw je heupen op tot je romp vlak is, kin licht ingetrokken.'],q:'dumbbell hip thrust bench'}},
+ {n:'Calf raise',f:'calf',d:'3 × 12–20 · beide dumbbells',c:['Kom traag op je tenen, hou bovenaan 1 seconde vast.','Zak gecontroleerd terug.'],q:'standing dumbbell calf raise'},
+ {n:'Sumo squat',f:'sumo',one:1,d:'3 × 10–15 · één dumbbell, twee handen',c:['Voeten breed, tenen naar buiten.','Romp rechtop, knieën in de richting van je tenen.'],q:'dumbbell sumo squat'},
+ {n:'Side lunge',f:'side',one:1,d:'3 × 8–12 per kant · één dumbbell voor je borst',c:['Stap breed opzij en duw je heupen naar achter.','Hou je andere been gestrekt.'],q:'dumbbell side lunge goblet'}
+];
+/* ---------- abs ---------- */
+const ABS=[
+ {n:'Sit-up',f:'situp',bw:1,sr:15,d:'3 × 10–25',c:['Rol traag op, armen gekruist op je borst.','Trek niet aan je nek en laat je gecontroleerd zakken.'],q:'sit up proper form',z:'hou een dumbbell op je borst'},
+ {n:'Side plank',f:'sideplank',bw:1,sec:1,sr:20,d:'3 × 15–60 sec per kant',c:['Elleboog recht onder je schouder.','Hou je lichaam in één rechte lijn, heupen hoog.'],q:'side plank',z:'hef je bovenste been'},
+ {n:'Leg raise',f:'legraise',bw:1,sr:8,d:'3 × 8–20',c:['Duw je onderrug tegen de vloer.','Laat je benen traag zakken, enkel zo laag als je rug plat blijft.'],q:'lying leg raise',z:'zak in 4 seconden'},
+ {n:'Dead bug',f:'deadbug',bw:1,d:'3 × 8–15 per kant',c:['Strek tegelijk een arm en het tegenovergestelde been.','Onderrug blijft tegen de vloer.'],q:'dead bug exercise',z:'hou elke strekking 3 seconden vast'},
+ {n:'Plank',f:'plank',bw:1,sec:1,sr:20,d:'3 × 20–60 sec',c:['Ellebogen onder je schouders, billen en buik aangespannen.','Heupen niet laten zakken.'],q:'forearm plank',z:'trek je ellebogen richting je tenen'},
+ {n:'Russian twist',f:'twist',bw:1,sr:10,d:'3 × 10–20 per kant',c:['Leun licht achterover met een rechte rug.','Draai vanuit je romp, niet enkel met je armen.'],q:'russian twist',z:'hou een lichte dumbbell vast'}
+];
+const EX=[PUSH,PULL,LEGS];
+/* ---------- zonder gewichten ---------- */
+const TRAAG='zak in 3 seconden';
+const LOS=[[
+ PUSH[4],
+ {n:'Pike push-up',f:'pike',bw:1,sr:5,d:'3 × 5–15',c:['Heupen hoog, lichaam in een omgekeerde V.','Zak met je kruin traag naar de vloer, net voor je handen.'],q:'pike push up',z:TRAAG},
+ {n:'Close-grip push-up',f:'closepu',bw:1,sr:5,d:'3 × 5–15',c:['Handen smal onder je borst, ellebogen langs je romp.','Te zwaar? Steun op je knieën.'],q:'close grip push up',z:TRAAG},
+ {n:'Wide push-up',f:'widepu',bw:1,sr:6,d:'3 × 6–20',c:['Handen ruim breder dan je schouders.','Lichaam in één rechte lijn, buik aangespannen.'],q:'wide push up',z:TRAAG},
+ {n:'Plank shoulder tap',f:'tap',bw:1,d:'3 × 8–20 per kant',c:['Tik om de beurt je andere schouder aan.','Voeten iets uit elkaar, heupen zo stil mogelijk.'],q:'plank shoulder taps',z:'zet je voeten dichter bij elkaar'}
+],[
+ {n:'Prone W-pull',f:'wpull',bw:1,d:'3 × 10–20',c:['Lig op je buik, borst licht van de vloer.','Trek je ellebogen naar je zij en knijp je schouderbladen samen.'],q:'prone W pull superman lat pull',z:'hou elke herhaling 3 seconden vast'},
+ {n:'Reverse snow angel',f:'angel',bw:1,sr:8,d:'3 × 8–15',c:['Lig op je buik, armen net boven de vloer.','Beweeg ze in een boog van je heupen tot boven je hoofd en terug.'],q:'reverse snow angel exercise',z:'ga trager, 4 seconden per richting'},
+ {n:'Towel curl',f:'towel',bw:1,d:'3 × 8–15 per been',c:['Leun met je rug tegen een muur, handdoek onder één voet.','Trek je voet omhoog met je armen en geef tegendruk met je been.'],q:'towel bicep curl leg resistance',z:'geef meer tegendruk met je been'}
+],[
+ {n:'Bodyweight squat',f:'bsquat',bw:1,sr:12,d:'3 × 12–25',c:['Armen vooruit voor je evenwicht.','Hele voet op de grond, rug recht.'],q:'bodyweight squat',z:TRAAG+' en wacht 2 seconden onderaan'},
+ {n:'Bodyweight lunge',f:'blunge',bw:1,d:'3 × 8–20 per been',c:['Stap naar achter en zak recht naar beneden.','Duw je terug op via je voorste voet.'],q:'bodyweight reverse lunge',z:TRAAG},
+ {n:'Single-leg glute bridge',f:'slbridge',bw:1,d:'3 × 8–15 per been',c:['Eén voet op de grond, het andere been gestrekt.','Duw via je hiel op en hou je heupen recht.'],q:'single leg glute bridge',z:'hou bovenaan 3 seconden vast'},
+ {n:'Bodyweight calf raise',f:'bcalf',bw:1,sr:15,d:'3 × 15–30',c:['Kom traag op je tenen, hou bovenaan 1 seconde vast.','Zoek steun bij een muur als je wankelt.'],q:'standing calf raise bodyweight',z:'doe ze op één been'},
+ {n:'Bodyweight side lunge',f:'bside',bw:1,d:'3 × 8–15 per kant',c:['Stap breed opzij en duw je heupen naar achter.','Hou je andere been gestrekt.'],q:'bodyweight side lunge',z:TRAAG},
+ {n:'Bodyweight sumo squat',f:'bsumo',bw:1,sr:12,d:'3 × 12–25',c:['Voeten breed, tenen naar buiten.','Romp rechtop, knieën in de richting van je tenen.'],q:'bodyweight sumo squat',z:TRAAG+' en wacht 2 seconden onderaan'},
+ {n:'Single-leg deadlift',f:'slrdl',bw:1,d:'3 × 8–15 per been',c:['Buig vanuit je heup, je vrije been gaat mee naar achter.','Rug recht, standbeen licht gebogen.'],q:'bodyweight single leg romanian deadlift',z:TRAAG}
+]];
+
+/* ---------- schermen ---------- */
+// scherm: home, oef, klaar. blad: keuzepaneel open. view: 0 push, 1 pull, 2 legs, 3 abs
+let G=null,scherm='home',blad=false,view=0,klaar=null,paused=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const app=document.getElementById('app'),KORT=['PU','PL','LE'],MAT=[[2,'Zonder gewichten'],[0,'Zonder bank'],[1,'Met bank']];
+const aantal=i=>view===3?[2,4,6][i]:LV[i][1],minuten=i=>view===3?[8,15,25][i]:LV[i][2];
+const bron=()=>view===3?ABS:S.mat===2?LOS[view]:EX[view],top3=()=>{let l=2;while(l&&aantal(l)>bron().length)l--;return l},niveau=()=>Math.min(S.level,top3());
+const list=()=>bron().slice(0,aantal(niveau())).map(e=>S.mat===1&&e.b?{...e,...e.b}:e);
+const vers=()=>S.draft&&S.draft.v===2&&S.draft.i!==undefined&&Date.now()-S.draft.t<432e5;
+if(!S.sessies){S.sessies=[];if(S.last)S.sessies.push(S.last);if(S.abs)S.sessies.push({d:3,t:S.abs})}
+
+/* ---------- registratie ---------- */
+const MAX=16,MIN=2,STAP=2,kg=w=>String(w).replace('.',',')+' kg',day=t=>new Date(t).toLocaleDateString('nl-BE',{day:'numeric',month:'short'});
+const range=e=>{const m=e.d.match(/(\d+)–(\d+)/);return m?[+m[1],+m[2]]:null},heeftKg=e=>!e.bw;
+const hist=n=>S.log[n]||[],vorig=n=>hist(n).at(-1);
+// startgewichten: beginner na lange pauze, bicep curl 10 kg × 10
+const START={'Floor press':10,'Bench press':10,'Shoulder press':8,'Lateral raise':4,'Overhead triceps extension':8,'Incline press':8,'Floor fly':4,'Bench fly':4,'Lying triceps extension':4,
+ 'Bent-over row':10,'Chest-supported row':10,'Rear delt fly':4,'Bicep curl':10,'Pullover op de vloer':8,'Pullover op de bank':8,'Hammer curl':8,'One-arm row':10,'Wide row':6,
+ 'Goblet squat':12,'Romanian deadlift':10,'Reverse lunge':6,'Bulgarian split squat':4,'Glute bridge':12,'Hip thrust':12,'Calf raise':10,'Sumo squat':12,'Side lunge':6};
+const rond=w=>Math.max(MIN,Math.min(MAX,Math.round(w/STAP)*STAP)),drie=n=>[n,n,n];
+const voorstel=(e,nu)=>{const v=advies(e,nu);return{...v,r:drie(Math.min(...v.r))}};
+function advies(e,nu=Date.now()){
+ const g=range(e),k=heeftKg(e),h=hist(e.n),v=h.at(-1);
+ if(!v){
+  const z=k&&EX.flat().filter(x=>x.b&&x.f===e.f&&(x.b.f||x.f)===x.f).flatMap(x=>[x.n,x.b.n]).filter(n=>n!==e.n).map(vorig).find(Boolean);
+  if(z)return{w:rond(z.w),r:drie(g[0]),t:'Gebaseerd op je gewicht bij de andere variant van deze oefening.'};
+  return{w:k?START[e.n]||4:null,r:drie(e.sr||(g?g[0]:6)),t:k?'Voorzichtige start. Voelt het te licht, doe dan meer herhalingen of verhoog het gewicht.':e.sec?'Voorzichtige start. Kun je het netjes langer, hou dan langer vol.':'Voorzichtige start. Kun je er netjes meer, doe er dan meer.'};
+ }
+ const gedaan=v.r.filter(Boolean),laagst=Math.min(...gedaan),dagen=(nu-v.t)/864e5,w=k?rond(v.w):null,vol=gedaan.length===3,zelfde=v.r.map(x=>x||laagst);
+ const lo=g?g[0]:1,hi=g?g[1]:49,st1=e.sec?5:1,knip=a=>a.map(x=>Math.max(st1,Math.min(e.sec?180:50,Math.round(x/st1)*st1)));
+ if(dagen>21){const st=dagen>60?2:1;return k?{w:rond(w-st*STAP),r:drie(lo),t:`${Math.floor(dagen)} dagen geleden: iets lichter herbeginnen.`}:{w,r:knip(zelfde.map(x=>Math.round(x*(1-.2*st)))),t:`${Math.floor(dagen)} dagen geleden: iets minder dan toen.`}}
+ if(k&&laagst<lo){const p=h.at(-2);
+  if(w>MIN&&p&&rond(p.w)===w&&Math.min(...p.r.filter(Boolean))<lo)return{w:w-STAP,r:drie(Math.round((lo+hi)/2)),t:`Twee keer onder ${lo} herhalingen: een stap lichter.`};
+  return{w,r:drie(lo),t:`Zelfde gewicht, eerst overal ${lo} herhalingen halen.`}}
+ if(dagen>14)return{w,r:knip(zelfde),t:`${Math.floor(dagen)} dagen geleden: eerst hetzelfde herhalen.`};
+ if(dagen<1.5)return{w,r:knip(zelfde),t:'Nog maar pas getraind: hetzelfde herhalen.'};
+ if(!vol)return{w,r:knip(zelfde),t:'Vorige keer geen 3 sets: eerst dit volledig maken.'};
+ if(k&&laagst>=hi){
+  if(w>=MAX)return{w,r:knip(v.r.map(x=>x+1)),t:'Maximumgewicht: herhalingen blijven opbouwen en traag laten zakken.'};
+  const p=h.at(-2),twee=p&&rond(p.w)===w&&p.r.filter(x=>x>=hi).length===3;
+  // onder 8 kg is 2 kg erbij een grote sprong: eerst bevestigen, tenzij het duidelijk te licht was
+  if(w<8&&!twee&&laagst<hi+4)return{w,r:drie(hi),t:`Alles gehaald. Nog één keer bevestigen, dan ${kg(w+STAP)}.`};
+  return{w:w+STAP,r:drie(lo),t:`Alles gehaald: ${kg(STAP)} erbij, terug naar ${lo} herhalingen.`}}
+ if(!k&&g&&laagst>=hi)return{w,r:drie(hi),t:`Alles gehaald. Maak het zwaarder: ${e.z}.`};
+ return{w,r:knip(v.r.map(x=>Math.max(x,Math.min(hi,x+st1)))),t:(k?'Zelfde gewicht, ':'')+(e.sec?'5 seconden meer per set.':'1 herhaling meer per set.')};
+}
+function entry(e){const D=S.draft.ex;if(!D[e.n]){const v=voorstel(e);D[e.n]={w:v.w,r:v.r,tip:v,ok:[false,false,false]}}return D[e.n]}
+const regel=(e,v)=>{const r=v.r.filter(Boolean),u=e.sec?' sec':'';return(heeftKg(e)?kg(v.w)+', ':'')+(r.every(x=>x===r[0])?`${r.length} × ${r[0]}`:r.join(' / '))+u};
+// getallen in een schuifzone, het voorstel krijgt een stip
+function reeks(e){const c=entry(e),g=range(e)||[1,16],st=e.sec?5:1,n=c.tip.r[0],lo=Math.max(st,Math.min(n,c.r[0],g[0]-4*st)),hi=Math.max(n+4*st,c.r[0],g[1]+4*st),o=[];for(let x=lo;x<=hi;x+=st)o.push(x);return o}
+const GEW=Array.from({length:(MAX-MIN)/STAP+1},(_,i)=>MIN+i*STAP);
+const zoneVan=(id,e)=>{const c=e&&entry(e);return{
+ duur:()=>({o:LV.map(l=>l[0]),v:niveau(),max:top3(),naam:'Duur'}),
+ mat:()=>({o:MAT.map(m=>m[1]),v:MAT.findIndex(m=>m[0]===S.mat),naam:'Materiaal'}),
+ kg:()=>({o:GEW,v:GEW.indexOf(c.w),tip:GEW.indexOf(c.tip.w),u:'kg',naam:e.one?'Gewicht':'Gewicht per dumbbell'}),
+ keer:()=>{const o=reeks(e);return{o,v:o.indexOf(c.r[0]),tip:o.indexOf(c.tip.r[0]),u:e.sec?'sec':'keer',naam:e.sec?'Seconden per set':'Herhalingen per set'}}}[id]()};
+const zone=id=>`<div class="zone" role="slider" tabindex="0" data-zone="${id}"></div>`;
+const huidig=()=>scherm==='oef'?list()[S.draft.i]:null;
+function vul(){document.querySelectorAll('[data-zone]').forEach(el=>{
+ const z=zoneVan(el.dataset.zone,huidig()),n=z.o.length,W=el.clientWidth,g=!!z.u,bw=78,plek=i=>g?3+bw/2+i*(W-6-bw)/(n-1):3+(i+.5)*(W-6)/n;
+ if(el.dataset.n!==String(n)){el.dataset.n=n;el.classList.toggle('getal',g);el.innerHTML='<div class="pil"></div>'+z.o.map(x=>`<span>${x}</span>`).join('');
+  const st=g?(W-6-bw)/(n-1):0,om=g?Math.ceil(27/st):1;el.querySelectorAll('span').forEach((q,i)=>{q.style.left=plek(i)+'px';if(!g)q.style.width=(W-6)/n+'px';q.dataset.rust=(i-Math.max(0,z.tip||0))%om===0?1:''})}
+ const pil=el.firstChild;pil.style.left=plek(z.v)+'px';if(!g)pil.style.width=(W-6)/n+'px';pil.textContent=g?`${z.o[z.v]} ${z.u}`:'';
+ el.classList.toggle('raad',z.v===z.tip);
+ el.querySelectorAll('span').forEach((q,i)=>{const dicht=Math.abs(plek(i)-plek(z.v));q.className=g?(dicht<bw/2+8||(!q.dataset.rust&&i!==z.tip)?'weg':i===z.tip?'tip':''):i===z.v?'on':i>(z.max??9)?'uit':''});
+ el.setAttribute('aria-label',z.naam);el.setAttribute('aria-valuemin',0);el.setAttribute('aria-valuemax',z.max??n-1);el.setAttribute('aria-valuenow',z.v);
+ el.setAttribute('aria-valuetext',`${z.o[z.v]} ${z.u||''}${g&&z.v===z.tip?', voorstel':''}`)});
+ const som=document.getElementById('som');if(som)som.textContent=`${aantal(niveau())} oefeningen, ${minuten(niveau())} min`}
+function kies(id,i){const e=huidig(),z=zoneVan(id,e);i=Math.max(0,Math.min(z.max??z.o.length-1,i));if(i===z.v)return;
+ if(id==='duur')S.level=i;else if(id==='mat')S.mat=MAT[i][0];else if(id==='kg')entry(e).w=z.o[i];else entry(e).r=drie(z.o[i]);vul();save()}
+function sleep(el,x){const b=el.getBoundingClientRect(),z=zoneVan(el.dataset.zone,huidig()),n=z.o.length,p=x-b.left-1.5;
+ kies(el.dataset.zone,z.u?Math.round((p-42)/((b.width-9-78)/(n-1))):Math.floor(p/(b.width/n)))}
+/* ---------- online bewaren (Supabase) ---------- */
+// Eén gebruiker, bewust zonder login: de app verbindt vanzelf.
+const SB='https://zathbjzqhowpcpoynkkv.supabase.co/rest/v1/rpc/',PUBLIEK='sb_publishable_6nQvol8IZhrO4KbJ4vqG1g_9xzJ62gG';
+let bezig=null;
+async function sb(naam,extra){const a=await fetch(SB+naam,{method:'POST',headers:{apikey:PUBLIEK,'Content-Type':'application/json'},body:JSON.stringify(extra||{})});if(!a.ok)throw Error(a.status);const t=await a.text();return t?JSON.parse(t):null}
+// voegt beide kanten samen op tijdstip, zodat geen enkel toestel iets overschrijft
+function voegSamen(ver){
+ const weg=new Set([...S.gewist,...(ver.gewist||[])]),getal=x=>typeof x==='number'&&isFinite(x);S.gewist=[...weg].filter(getal).slice(-200);
+ const uniek=(a,b,ok)=>[...new Map([...(Array.isArray(b)?b:[]),...(a||[])].filter(x=>x&&getal(x.t)&&!weg.has(x.t)&&ok(x)).map(x=>[x.t,x])).values()].sort((x,y)=>x.t-y.t);
+ const log={};for(const n of new Set([...Object.keys(S.log),...Object.keys(ver.log||{})]))log[n]=uniek(S.log[n],(ver.log||{})[n],x=>Array.isArray(x.r)&&x.r.every(getal)&&x.r.some(Boolean)&&(x.w===null||getal(x.w)));
+ S.log=log;S.sessies=uniek(S.sessies,ver.sessies,x=>[0,1,2,3].includes(x.d)).slice(-400);
+ const l=S.sessies.filter(x=>x.d<3).at(-1);if(l){S.last=l;S.next=(l.d+1)%3}}
+const pakket=()=>({log:S.log,sessies:S.sessies,gewist:S.gewist});
+const orde=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
+function synchro(){return bezig=bezig||(async()=>{try{
+  const ver=await sb('gym_lees')||{};voegSamen(ver);const nu=pakket(),tekst=orde(nu);
+  if(tekst!==orde(ver))await sb('gym_bewaar',{inhoud:nu});
+  S.vuil=orde(pakket())!==tekst;if(S.vuil)setTimeout(synchro,1000);return true}catch(e){S.vuil=true;return false}finally{bezig=null;save();if(scherm==='home'&&!blad)render(false)}})()}
+addEventListener('online',synchro);
+
+/* ---------- rusttimer ---------- */
+let RUST=90,rust=null,geluid=null,wakker=null;
+function ping(over){try{geluid=geluid||new(window.AudioContext||window.webkitAudioContext)();geluid.resume();
+ // vooraf ingepland, zodat hij ook op tijd klinkt als de timer hapert
+ return[[0,880],[.16,1320]].map(([w,f])=>{const o=geluid.createOscillator(),g=geluid.createGain(),t=geluid.currentTime+over+w;o.frequency.value=f;g.gain.setValueAtTime(0,geluid.currentTime);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.35,t+.015);g.gain.exponentialRampToValueAtTime(.0001,t+.55);o.connect(g).connect(geluid.destination);o.start(t);o.stop(t+.6);return o})}catch(e){return[]}}
+function stopRust(){if(rust){rust.toon.forEach(o=>{try{o.stop()}catch(e){}});rust=null}toonRust()}
+function startRust(n,i){stopRust();rust={n,i:+i,eind:Date.now()+RUST*1000,toon:ping(RUST)};toonRust()}
+function toonRust(){
+ const over=rust?Math.ceil((rust.eind-Date.now())/1000):0;if(rust&&over<=0){rust=null;try{navigator.vibrate?.(200)}catch(e){}}
+ const tijd=`${Math.floor(over/60)}:${String(over%60).padStart(2,'0')}`;let hier=false;
+ app.querySelectorAll('[data-set]').forEach(b=>{const aan=!!rust&&rust.n===b.dataset.n&&rust.i===+b.dataset.set;hier=hier||aan;b.classList.toggle('telt',aan);b.textContent=aan?tijd:`Set ${+b.dataset.set+1}`;if(aan)b.style.setProperty('--r',100*(1-(rust.eind-Date.now())/(RUST*1000))+'%')});
+ const k=document.getElementById('rust');if(k)k.textContent=rust&&!hier?tijd:''}
+setInterval(()=>{if(rust)toonRust()},250);
+// scherm wakker houden tijdens een sessie
+async function waak(){try{if(scherm==='oef'&&!document.hidden){if(!wakker||wakker.released)wakker=await navigator.wakeLock.request('screen')}else if(wakker){wakker.release();wakker=null}}catch(e){}}
+document.addEventListener('visibilitychange',waak);
+const logUI=e=>{const c=entry(e);return`${heeftKg(e)?zone('kg'):''}${zone('keer')}<div class="sets">${[0,1,2].map(i=>`<button data-set="${i}" data-n="${e.n}" aria-pressed="${c.ok[i]}">Set ${i+1}</button>`).join('')}</div>`};
+function home(){
+ const nu=new Date(),dagen=[6,5,4,3,2,1,0].map(k=>new Date(nu.getFullYear(),nu.getMonth(),nu.getDate()-k));
+ const datum=nu.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
+ return`<p class="mute">Vandaag</p><h1>${datum[0].toUpperCase()+datum.slice(1)}</h1>
+ <ul class="week" aria-label="Laatste 7 dagen">${dagen.map((d,i)=>{const x=S.sessies.filter(q=>new Date(q.t).toDateString()===d.toDateString()),c=x.filter(q=>q.d<3).at(-1),ab=x.some(q=>q.d===3);
+  return`<li class="${i===6?'nu':''}" aria-label="${d.toLocaleDateString('nl-BE',{weekday:'long'})}: ${[c&&DAYS[c.d],ab&&'abs'].filter(Boolean).join(' en ')||'niet getraind'}"><b class="${c?'vol':''}">${c?KORT[c.d]:''}</b><span>${d.toLocaleDateString('nl-BE',{weekday:'short'}).slice(0,2)}</span><em class="${ab?'ab':''}">${ab?'AB':''}</em></li>`}).join('')}</ul>
+ ${vers()?`<button class="res" data-verder>Verder met ${DAYS[S.draft.d].toLowerCase()}, oefening ${S.draft.i+1}</button>`:''}
+ ${[0,1,2].map(d=>`<button class="day ${d===S.next?'next':''}" data-day="${d}"><span><b>${DAYS[d]}</b><span class="mute">${SUB[d]}</span></span>${d===S.next?'<span class="now">Nu aan<br>de beurt</span>':''}</button>`).join('')}
+ <button class="day abs" data-day="3"><span><b>Abs</b><span class="mute">Los van je cyclus</span></span></button>
+ ${S.undo?'<div class="note"><span class="mute">Laatste sessie bewaard</span><button class="link" data-undo>Ongedaan maken</button></div>':''}<div class="online">${S.vuil?'<button data-nu>Nog niet online bewaard</button>':'<span>Online bewaard</span>'}</div><div style="height:14px;flex:none"></div>`}
+const paneel=()=>`<div class="dim" data-dicht></div><section class="blad" role="dialog" aria-modal="true" aria-label="${DAYS[view]}"><button class="greep" data-dicht aria-label="Sluiten"></button>${zone('duur')}${view===3?'':zone('mat')}<p class="mute som" id="som"></p><button class="go" data-start>Start</button></section>`;
+function oefening(){
+ const L=list(),i=S.draft.i=Math.min(S.draft.i,L.length-1),e=L[i],v=vorig(e.n),h=hist(e.n),laatst=i===L.length-1;
+ return`<div class="top"><button class="link" data-home>Terug</button><span class="rust" id="rust"></span></div>
+ <div class="bars" role="img" aria-label="Oefening ${i+1} van ${L.length}">${L.map((_,k)=>`<i class="${k<=i?'on':''}"></i>`).join('')}</div>
+ ${G===false?'<p class="mute" style="margin-bottom:12px">De 3D-figuur kon niet laden. Controleer je internet en open de app opnieuw.</p>':S.weg[e.f]?'<button class="toon" data-toon>Toon animatie</button>':`<div class="figw"><button class="fig" data-pause aria-label="Animatie van ${e.n}, tik om te pauzeren of te starten"><canvas data-g="${e.f}"></canvas></button><span class="hint">Sleep om te draaien</span><button class="kijk" data-toon>Verberg</button></div>`}
+ <div class="oef"><h1>${e.n}</h1><p class="mute">${e.d.replace(/^3 × (\d+–\d+|zoveel als netjes lukt)( sec)?/,'').replace(/^ (· )?/,'').replace(/^./,x=>x.toUpperCase())}</p>${logUI(e)}
+ <details><summary>Uitleg</summary><ul class="cue">${e.c.map(c=>`<li>${c}</li>`).join('')}</ul><p>${e.d}. Rust 90 seconden tussen sets. Stop bij scherpe pijn.</p><p style="margin-top:8px">${entry(e).tip.t}</p>
+ ${v?`<p style="margin-top:8px">${h.slice(-5).reverse().map(x=>`${day(x.t)}: ${regel(e,x)}`).join('<br>')}</p>`:''}
+ <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.q+' form')}">Video's op YouTube</a></details></div>
+ <div class="foot">${i?'<button class="sec" data-stap="-1">Vorige</button>':''}${laatst?'<button class="go" data-finish>Afronden</button>':'<button class="go" data-stap="1">Volgende</button>'}</div>`}
+function einde(){return`<h1 style="margin-top:20px">${DAYS[klaar.d]} is klaar</h1><p class="mute">${klaar.d===3?'Bewaard, je cyclus blijft staan.':`Bewaard. Volgende in je cyclus: ${DAYS[S.next].toLowerCase()}.`}</p>
+ <ul class="done">${klaar.rij.map(([n,r])=>`<li><span>${n}</span><span class="${r?'':'mute'}">${r||'Niet geregistreerd'}</span></li>`).join('')}</ul>
+ ${klaar.d===3||klaar.ab?'<div class="foot"><button class="go" data-home>Naar start</button></div>':'<div class="ask"><h2>Doe je vandaag nog abs?</h2><button class="go" data-day="3">Ja, abs erbij</button><button class="sec" data-home>Nee, klaar voor vandaag</button></div>'}`}
+function render(boven=true){app.innerHTML={home,oef:oefening,klaar:einde}[scherm]();const lade=document.getElementById('lade');lade.innerHTML=blad?paneel():'';app.inert=blad;vul();toonRust();waak();if(boven)app.scrollTop=0;draw();save()}
+let clock=0,prev=0;const yaw={};let drag=null,moved=false;
+function draw(){const c=app.querySelector('canvas');if(c&&G)G(c,c.dataset.g,(1-Math.cos(clock/3400*2*Math.PI))/2,S.mat===1&&view!==3,yaw[c.dataset.g]||0)}
+function tick(n){if(!paused&&scherm==='oef'){clock+=Math.min(n-prev,60);draw()}prev=n;requestAnimationFrame(tick)}
+function rondAf(){
+ stopRust();
+ const t=Date.now(),keys=[],rij=list().map(e=>{const c=S.draft.ex[e.n];return[e.n,c&&c.ok.some(Boolean)?regel(e,{w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)}):'']});
+ for(const[n,c]of Object.entries(S.draft.ex))if(c.ok.some(Boolean)){(S.log[n]=S.log[n]||[]).push({t,w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)});keys.push(n)}
+ S.undo={next:S.next,last:S.last,draft:S.draft,keys,t};S.draft=null;S.sessies=[...S.sessies,{d:view,t}].slice(-400);
+ if(view<3){S.last={d:view,t};S.next=(view+1)%3}
+ klaar={d:view,rij,ab:S.sessies.some(q=>q.d===3&&new Date(q.t).toDateString()===new Date(t).toDateString())};scherm='klaar';S.vuil=true;save();synchro()}
+const telefoon=document.querySelector('.phone');
+telefoon.addEventListener('click',ev=>{
+ const b=ev.target.closest('button,.dim');if(!b)return;const d=b.dataset;
+ if('pause' in d){if(moved){moved=false;return}paused=!paused;return}
+ if('set' in d){const c=S.draft.ex[d.n];c.ok[d.set]=!c.ok[d.set];b.setAttribute('aria-pressed',c.ok[d.set]);if(c.ok[d.set])startRust(d.n,d.set);else if(rust&&rust.n===d.n&&rust.i===+d.set)stopRust();save();return}
+ if('dicht' in d){sluit();return}
+ if('nu' in d){b.textContent='Bewaren';synchro();return}
+ if('toon' in d){const f=huidig().f;S.weg[f]?delete S.weg[f]:S.weg[f]=1;render(false);return}
+ if('day' in d){view=+d.day;scherm='home';blad=true}
+ else if('home' in d)scherm='home';
+ else if('start' in d){if(!vers()||S.draft.d!==view)S.draft={v:2,d:view,t:Date.now(),ex:{}};S.draft.i=0;S.draft.keuze=[S.level,S.mat];S.undo=null;clock=0;blad=false;scherm='oef'}
+ else if('verder' in d){view=S.draft.d;[S.level,S.mat]=S.draft.keuze;scherm='oef'}
+ else if('stap' in d){S.draft.i+=+d.stap;clock=0}
+ else if('finish' in d)rondAf();
+ else if('undo' in d){const u=S.undo;S.next=u.next;S.last=u.last;S.draft=u.draft;for(const n of u.keys)S.log[n]=(S.log[n]||[]).filter(x=>x.t!==u.t);S.sessies=S.sessies.filter(q=>q.t!==u.t);S.gewist.push(u.t);S.undo=null;S.vuil=true;synchro()}
+ else return;
+ render()});
+function sluit(){blad=false;render(false);app.querySelector(`[data-day="${view}"]`)?.focus({preventScroll:true})}
+// schuifzones: tikken, slepen of pijltjes
+let zoneEl=null,greepY=null;
+telefoon.addEventListener('pointerdown',e=>{const z=e.target.closest('.zone');if(z){zoneEl=z;z.setPointerCapture(e.pointerId)}else if(e.target.closest('.greep'))greepY=e.clientY});
+telefoon.addEventListener('pointermove',e=>{if(zoneEl)sleep(zoneEl,e.clientX);else if(greepY!==null&&e.clientY-greepY>40){greepY=null;sluit()}});
+telefoon.addEventListener('pointerup',e=>{if(zoneEl)sleep(zoneEl,e.clientX);zoneEl=greepY=null});
+telefoon.addEventListener('pointercancel',()=>zoneEl=greepY=null);
+telefoon.addEventListener('keydown',e=>{const z=e.target.closest('.zone');if(e.key==='Escape'&&blad)sluit();if(!z)return;const d={ArrowRight:1,ArrowUp:1,ArrowLeft:-1,ArrowDown:-1}[e.key];if(d){e.preventDefault();kies(z.dataset.zone,zoneVan(z.dataset.zone,huidig()).v+d)}});
+addEventListener('resize',()=>{document.querySelectorAll('.zone').forEach(z=>z.dataset.n='');vul()});
+app.addEventListener('pointerdown',e=>{moved=false;if(e.target.dataset.g)drag={k:e.target.dataset.g,x:e.clientX,y0:yaw[e.target.dataset.g]||0}});
+addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>5)moved=true;if(moved){yaw[drag.k]=drag.y0-d*.011;if(paused)draw()}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>drag=null);
+const uur=()=>document.getElementById('uur').textContent=new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});uur();setInterval(uur,15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(scherm==='home'&&!blad)render(false);synchro()}});
+render();requestAnimationFrame(tick);synchro();
+
+/* ---------- 3D ---------- */
+import('./three.module.min.js').then(T=>{G=make3d(T)}).catch(e=>{console.warn(e);G=false}).then(()=>{if(scherm==='oef'){if(G)draw();else render(false)}});
+function make3d(T){
+ const V=(x,y,z)=>new T.Vector3(x,y,z),css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+ const rd=new T.WebGLRenderer({antialias:true,alpha:true});rd.shadowMap.enabled=true;rd.shadowMap.type=T.PCFSoftShadowMap;
+ const sc=new T.Scene(),cam=new T.PerspectiveCamera(30,4/3,.1,20);
+ sc.add(new T.HemisphereLight('#ffffff','#8a978f',1.9));
+ const sun=new T.DirectionalLight('#ffffff',2.4);sun.position.set(1.5,4,2.2);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=5;sun.shadow.bias=-.0008;sun.shadow.normalBias=.02;
+ Object.assign(sun.shadow.camera,{left:-1.6,right:1.6,top:1.8,bottom:-1.6,near:.5,far:9});sc.add(sun);
+ const mat=(n,rough=.6)=>new T.MeshStandardMaterial({color:css(n),roughness:rough});
+ const M={st:mat('--st'),mv:mat('--mv'),db:mat('--db',.35),kit:mat('--mute',.8)};
+ const mesh=(g,m,par=sc)=>{const o=new T.Mesh(g,m);o.castShadow=o.receiveShadow=true;par.add(o);return o};
+ const fl=new T.Mesh(new T.CircleGeometry(1.45,64),new T.MeshStandardMaterial({color:css('--mute'),transparent:true,opacity:.28,roughness:1}));fl.rotation.x=-Math.PI/2;sc.add(fl);
+ const sh=new T.Mesh(new T.CircleGeometry(1.45,64),new T.ShadowMaterial({opacity:.3}));sh.rotation.x=-Math.PI/2;sh.position.y=.002;sh.receiveShadow=true;sc.add(sh);
+ const ball=new T.SphereGeometry(1,28,20),UP=V(0,1,0);
+ const limb=(r1,r2,m)=>{const c=mesh(new T.CylinderGeometry(r2,r1,1,20),m),a=mesh(ball,m),b=mesh(ball,m);a.scale.setScalar(r1);b.scale.setScalar(r2);
+  return{set(p,q){const d=q.clone().sub(p);c.scale.y=d.length();c.position.copy(p).addScaledVector(d,.5);c.quaternion.setFromUnitVectors(UP,d.normalize());a.position.copy(p);b.position.copy(q)},show(v){a.visible=b.visible=c.visible=v},mat(m){a.material=b.material=c.material=m}}};
+ // lichaam: vloeiend samengesmolten volumes, één naadloos oppervlak per houding
+ const body=new T.Group();sc.add(body);body.matrixAutoUpdate=false;
+ const smin=(a,b,k)=>{const h=Math.max(k-Math.abs(a-b),0)/k;return Math.min(a,b)-h*h*h*k/6};
+ const cap=(a,b,r1,r2)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],L=dx*dx+dy*dy+dz*dz;return(x,y,z)=>{const px=x-a[0],py=y-a[1],pz=z-a[2],h=Math.max(0,Math.min(1,(px*dx+py*dy+pz*dz)/L)),u=px-h*dx,v=py-h*dy,w=pz-h*dz;return Math.sqrt(u*u+v*v+w*w)-r1-(r2-r1)*h}};
+ const ease=(a,b,t)=>{t=Math.max(0,Math.min(1,t));return lerp(a,b,t*t*(3-2*t))};
+ // romp: ovale doorsnede die vloeiend van heup naar taille naar borst loopt
+ const torso=(x,y,z)=>{const c=Math.max(0,Math.min(.385,y)),w=c<.17?ease(.14,.134,c/.17):ease(.134,.16,(c-.17)/.215),d=ease(.07,.09,c/.34);
+  return Math.hypot(Math.max(Math.abs(x)-(w-d),0),y-c,z)-d};
+ // rekent een vloeiend volume om naar een oppervlak
+ function surf(f,P,q=.015,pad=.13){
+  const lo=[0,1,2].map(i=>Math.min(...P.map(v=>v[i]))-pad),N=[0,1,2].map(i=>Math.ceil((Math.max(...P.map(v=>v[i]))+pad-lo[i])/q)+1);
+  const[nx,ny,nz]=N,id=(i,j,k)=>i+nx*(j+ny*k),g=new Float32Array(nx*ny*nz),vi=new Int32Array(nx*ny*nz).fill(-1),ps=[],nm=[],ix=[],B4=4;
+  for(let k=0;k<nz;k+=B4)for(let j=0;j<ny;j+=B4)for(let i=0;i<nx;i+=B4){
+   const m=f(lo[0]+(i+1.5)*q,lo[1]+(j+1.5)*q,lo[2]+(k+1.5)*q),far=Math.abs(m)>q*5.5;
+   for(let c=k;c<Math.min(k+B4,nz);c++)for(let b=j;b<Math.min(j+B4,ny);b++)for(let a=i;a<Math.min(i+B4,nx);a++)g[id(a,b,c)]=far?m:f(lo[0]+a*q,lo[1]+b*q,lo[2]+c*q)}
+  const C=[0,1,2,3,4,5,6,7].map(c=>[c&1,c>>1&1,c>>2]),E=[];for(let a=0;a<8;a++)for(const b of[1,2,4])if(!(a&b))E.push([a,a|b]);
+  const v=new Float32Array(8);
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+   let neg=0;for(let c=0;c<8;c++){v[c]=g[id(i+C[c][0],j+C[c][1],k+C[c][2])];if(v[c]<0)neg++}
+   if(!neg||neg===8)continue;let m=0,X=0,Y=0,Z=0;
+   for(const[a,b]of E)if(v[a]<0!==v[b]<0){const t=v[a]/(v[a]-v[b]);X+=lerp(C[a][0],C[b][0],t);Y+=lerp(C[a][1],C[b][1],t);Z+=lerp(C[a][2],C[b][2],t);m++}
+   const x=lo[0]+(i+X/m)*q,y=lo[1]+(j+Y/m)*q,z=lo[2]+(k+Z/m)*q,e=.006;vi[id(i,j,k)]=ps.length/3;ps.push(x,y,z);
+   const G=V(f(x+e,y,z)-f(x-e,y,z),f(x,y+e,z)-f(x,y-e,z),f(x,y,z+e)-f(x,y,z-e)).normalize();nm.push(G.x,G.y,G.z)}
+  const quad=(a,b,c,d,w)=>w?ix.push(a,b,c,a,c,d):ix.push(a,c,b,a,d,c);
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){const o=g[id(i,j,k)]<0;
+   if(o!==g[id(i+1,j,k)]<0)quad(vi[id(i,j-1,k-1)],vi[id(i,j,k-1)],vi[id(i,j,k)],vi[id(i,j-1,k)],o);
+   if(o!==g[id(i,j+1,k)]<0)quad(vi[id(i-1,j,k-1)],vi[id(i-1,j,k)],vi[id(i,j,k)],vi[id(i,j,k-1)],o);
+   if(o!==g[id(i,j,k+1)]<0)quad(vi[id(i-1,j-1,k)],vi[id(i,j-1,k)],vi[id(i,j,k)],vi[id(i-1,j,k)],o)}
+  const B=new T.BufferGeometry();B.setAttribute('position',new T.Float32BufferAttribute(ps,3));B.setAttribute('normal',new T.Float32BufferAttribute(nm,3));B.setIndex(ix);return B}
+ function skin(legs,arms,gr,hf=0,m=M.st){
+  const neck=cap([0,.4,0],[0,.66,hf*.7],.05,.046),hd=(x,y,z)=>{y-=.735;z-=.006+hf;const a=Math.hypot(x/.09,y/.118,z/.1),b=Math.hypot(x/.0081,y/.013924,z/.01);return b<1e-6?-.09:a*(a-1)/b};
+  const sh=[1,-1].map(k=>cap([.01*k,.478,0],[.183*k,.468,0],.05,.056)),ar=arms?arms.filter(Boolean).map(a=>cap(...a,.055,.043)):[];
+  const lim=legs?legs.map(([h,n,a,l,t])=>{const u=V(...n).sub(V(...h)).normalize(),w=V(...a).sub(V(...n)).normalize(),bend=1-u.dot(w);
+   return{th:cap(h,n,.07,.053),sn:cap(n,a,.053,.036),ft:cap(l,t,.04,.036),k:Math.min(.03,.001+.03*bend),K:.002+.058*Math.min(1,1+u.y)}}):[];
+  const f=(x,y,z)=>{let d=smin(smin(torso(x,y,z),neck(x,y,z),.07),hd(x,y,z),.07);
+   for(const c of sh)d=smin(d,c(x,y,z),.1);for(const c of ar)d=smin(d,c(x,y,z),.03);
+   if(lim.length){const q=lim.map(l=>smin(smin(l.th(x,y,z),l.sn(x,y,z),l.k),l.ft(x,y,z),.03));d=smin(d,smin(q[0],q[1],.015),Math.max(lim[0].K,lim[1].K))}
+   return gr?Math.max(d,.003-(gr[3]+x*gr[0]+y*gr[1]+z*gr[2])):d};
+  return mesh(surf(f,[[-.26,-.02,-.13],[.26,.87,.14+hf],...(legs||[]).flat(),...(arms||[]).filter(Boolean).flat()]),m,body)}
+ const footG=(()=>{const a=cap([0,-.035,-.02],[0,-.043,.15],.04,.036),b=cap([0,-.01,0],[0,.03,0],.037,.037);return surf((x,y,z)=>Math.max(smin(a(x,y,z),b(x,y,z),.03),Math.max(-.064-y,y-.02)),[[0,0,0],[0,0,.15]],.008,.07)})();
+ const skins={};
+ const sides=[1,-1].map(k=>({k,up:limb(.055,.043,M.mv),fo:limb(.043,.034,M.mv),hand:mesh(ball,M.mv),th:limb(.07,.053,M.mv),sn:limb(.053,.036,M.mv),foot:mesh(footG,M.mv)}));
+ sides.forEach(q=>q.hand.scale.setScalar(.037));
+ const dumb=()=>{const g=new T.Group(),h=mesh(new T.CylinderGeometry(.015,.015,.26,14),M.db,g);[-.1,.1].forEach(y=>{const o=mesh(new T.CylinderGeometry(.075,.075,.06,28),M.db,g);o.position.y=y;const i=mesh(new T.CylinderGeometry(.055,.055,.03,28),M.db,g);i.position.y=y*1.42});sc.add(g);return g},D=[dumb(),dumb()];
+ const box=(par,x,y,z,a,b,c)=>{const o=mesh(new T.BoxGeometry(a,b,c),M.kit,par);o.position.set(x,y,z);return o};
+ const flat=new T.Group(),inc=new T.Group();sc.add(flat,inc);
+ box(flat,-.34,.42,0,1.08,.06,.28);for(const x of[-.75,.08]){box(flat,x,.2,0,.05,.4,.05);box(flat,x,.02,0,.05,.04,.4)}
+ const seat=box(inc,.08,.4,0,.36,.06,.28),back=box(inc,-.43,.68,0,.86,.06,.28);back.rotation.z=-Math.PI/6;back.position.set(-.445,.625,0);
+ box(inc,.1,.2,0,.05,.38,.05);box(inc,.1,.02,0,.05,.04,.4);box(inc,-.55,.33,0,.05,.62,.05);box(inc,-.55,.02,0,.05,.04,.4);box(inc,-.22,.1,0,.66,.04,.04);
+ const n=v=>v.normalize(),mix=(ks,t)=>{const x=t*(ks.length-1),i=Math.min(Math.floor(x),ks.length-2);return n(V(...ks[i]).normalize().lerp(V(...ks[i+1]).normalize(),x-i))};
+ const LIE=[V(-1,0,0),V(0,1,0)],STAND=[V(0,1,0),V(0,0,1)];
+ // up/fo: richtingen (zijwaarts, richting hoofd, naar voren) van onderste naar bovenste stand
+ const X={
+  press:b=>({up:[[.7,-.7,b?-.4:-.17],[.75,-.4,.55],[.03,0,1]],fo:[[-.03,0,1],[-.12,0,1],[-.06,0,1]],ax:'s'}),
+  incline:()=>({up:[[.7,-.65,-.4],[.75,-.4,.55],[.03,0,1]],fo:[[-.03,0,1],[-.12,0,1],[-.06,0,1]],ax:'s',inc:1}),
+  ohp:()=>({stand:1,up:[[.6,-.75,.4],[1,.1,.25],[.22,1,.05]],fo:[[.05,1,0],[-.05,1,0],[-.2,1,0]],ax:'s'}),
+  lateral:()=>({stand:1,up:[[.2,-1,0],[.75,-.68,.1],[1,0,.15]],fo:[[.12,-1,.16],[.75,-.68,.25],[1,-.04,.3]],ax:'f'}),
+  ohext:()=>({stand:1,up:[[-.06,1,.12],[-.06,1,.12]],fo:[[-.5,-.5,-.7],[-.5,.3,-.8],[-.5,.87,0]],ax:'one',fix:1}),
+  pushup:()=>({push:1,hx:.25,pz:.6}),closepu:()=>({push:1,hx:.1,pz:.25}),widepu:()=>({push:1,hx:.37,pz:1.6}),
+  fly:b=>({up:[[1,-.12,b?-.2:-.13],[.8,-.05,.6],[.33,0,1]],fo:[[.97,-.12,b?.2:0],[.45,-.05,.9],[-.36,0,1]],ax:'u'}),
+  skull:()=>({up:[[0,.12,1],[0,.12,1]],fo:[[0,.95,-.28],[0,.75,.65],[0,.02,1]],ax:'p',fix:1})};
+ const VIEW={press:[.75,.5],incline:[.75,.4],ohp:[.5,.16],lateral:[.45,.16],ohext:[1.9,.18],pushup:[.6,.32],closepu:[.6,.32],widepu:[.6,.32],fly:[-.75,.55],skull:[.55,.38]};
+ // knik van een arm of been: gewricht op afstand a en b, richting pool
+ const knik=(p,q,a,b,pole)=>{const d=q.clone().sub(p),L=Math.min(d.length(),a+b-.0005);d.normalize();const x=(a*a+L*L-b*b)/(2*L),h=Math.sqrt(Math.max(0,a*a-x*x)),o=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();
+  const m=p.clone().addScaledVector(d,x).addScaledVector(o,h);return[m,p.clone().addScaledVector(d,L)]};
+ const l3=(a,b,t)=>a.map((x,i)=>lerp(x,b[i],t)),Yax=V(0,1,0),Zax=V(0,0,1),Xax=V(1,0,0);
+ const buig=a=>({U:V(0,Math.cos(a),Math.sin(a)),F:V(0,-Math.sin(a),Math.cos(a))});
+ const plat=k=>V(k*.09,.067,0),teen=(z,p)=>[.067*Math.cos(p)+.13*Math.sin(p),z+.13-.13*Math.cos(p)+.067*Math.sin(p)];
+ // houdingen pull en legs. A: handen, L: enkels, kleur: wat beweegt
+ const goblet=(o)=>({one:1,db:[0,.33,.2],dbax:o.U,hand:k=>o.at(k*.035,.4,.2),pole:k=>o.U.clone().multiplyScalar(-1).add(V(k*.35,0,0))});
+ const hang=(o,z=0,L=.535)=>({hand:k=>o.sh(k).add(V(k*.05,-L,z)),pole:()=>V(0,0,-1),ax:Zax});
+ const staan=o=>({ank:k=>plat(k),kp:()=>Zax});
+ const lig=(o,b)=>({ank:k=>b?V(o.O.x+.47,.08,-k*.19):V(.54,.067,-k*.13),kp:()=>Yax,fd:()=>Xax});
+ const rijhand=(o,t,k)=>V(...l3(o.sh(k).add(V(0,-.53,.02)).toArray(),o.at(k*.215,.12,.03).toArray(),t));
+ const Y={
+  row:t=>({O:V(0,.85,-.17),...buig(1),st:1,arm:o=>({hand:k=>rijhand(o,t,k),pole:k=>o.F.clone().multiplyScalar(-1).add(V(k*.15,0,0)),ax:Zax}),leg:staan}),
+  wide:t=>({O:V(0,.85,-.17),...buig(1.1),st:1,arm:o=>({hand:k=>o.sh(k).add(V(k*.26*t,lerp(-.54,-.27,t),.02)),pole:k=>V(k,.5,0),ax:Xax}),leg:staan}),
+  rear:t=>({O:V(0,.85,-.19),...buig(1.2),st:1,arm:o=>({hand:k=>{const a=lerp(.08,1.45,t);return o.sh(k).add(V(k*.54*Math.sin(a),-.54*Math.cos(a),.03))},pole:k=>V(k*.4,1,-.3),ax:Zax}),leg:staan}),
+  csrow:t=>({O:V(-.12,.6,0),U:V(-.866,.5,0),F:V(-.5,-.866,0),st:1,ben:'inc',arm:o=>({hand:k=>V(...l3(o.sh(k).add(V(0,-.53,0)).toArray(),o.at(k*.215,.12,.03).toArray(),t)),pole:k=>V(.5,.866,k*.15),ax:Xax}),
+   leg:()=>({ank:k=>V(.44,.14,k*.23),kp:()=>V(-.5,-.8,0),teen:k=>V(-.07,-.1,0)})}),
+  curl:t=>({O:V(0,.93,0),...buig(0),st:1,vast:1,arm:()=>({up:k=>V(k*.09,-1,.02),fo:k=>mix([[k*.12,-1,.12],[k*.06,-.1,1],[k*.02,.88,.5]],t),ax:Xax}),leg:staan}),
+  hammer:t=>({O:V(0,.93,0),...buig(0),st:1,vast:1,arm:()=>({up:k=>V(k*.09,-1,.02),fo:k=>mix([[k*.12,-1,.12],[k*.06,-.1,1],[k*.02,.88,.5]],t),ax:'p'}),leg:staan}),
+  pullover:(t,b)=>({O:V(0,b?.56:.12,0),U:LIE[0],F:LIE[1],st:1,ben:b&&'flat',arm:o=>{const a=lerp(b?1.65:1.3,.05,t),d=o.U.clone().multiplyScalar(Math.sin(a)).addScaledVector(o.F,Math.cos(a));
+    return{one:1,hand:k=>o.at(k*.035,.47,0).addScaledVector(d,.5),pole:k=>V(0,0,-k),dbw:o.at(0,.47,0).addScaledVector(d,.45),dbax:d}},leg:o=>lig(o,b)}),
+  onerow:t=>({O:V(0,.8,-.1),...buig(1.12),st:1,steun:-1,arm:o=>({solo:1,hand:k=>k>0?rijhand(o,t,k):V(-.11,.56,.2),pole:k=>k>0?o.F.clone().multiplyScalar(-1).add(V(.15,0,0)):V(-1,0,-.3),ax:Zax}),leg:()=>({ank:k=>k>0?V(.12,.067,-.34):V(-.11,.067,.22),kp:()=>Zax})}),
+  squat:t=>({O:V(0,lerp(.5,.92,t),lerp(-.24,0,t)),...buig(lerp(.55,.03,t)),kl:{th:1,sn:1},arm:goblet,leg:()=>({ank:k=>V(k*.14,.067,0),kp:k=>V(k*.35,0,1),fd:k=>V(k*.3,0,1)})}),
+  sumo:t=>({O:V(0,lerp(.5,.78,t),lerp(-.1,0,t)),...buig(lerp(.28,.04,t)),kl:{th:1,sn:1},arm:o=>{const h=k=>{const p=o.sh(k);p.x=k*.035;p.y-=.5;p.z+=.1;return p};return{one:1,hand:h,pole:k=>V(k,0,-.3),dbw:h(0).add(V(0,-.05,0)),dbax:Yax}},leg:()=>({ank:k=>V(k*.36,.067,0),kp:k=>V(k*.9,0,.6),fd:k=>V(k*.8,0,.8)})}),
+  side:t=>({O:V(lerp(.27,-.37,t),lerp(.56,.91,t),lerp(-.2,0,t)),...buig(lerp(.6,.03,t)),kl:{th:1,sn:1,ft:'r'},arm:goblet,leg:()=>({ank:k=>k>0?V(lerp(.42,-.28,t),.067+.07*Math.sin(Math.PI*t),0):V(-.47,.067,0),kp:k=>V(k*.25,0,1),fd:k=>V(k*.15,0,1)})}),
+  rdl:t=>({O:V(0,lerp(.84,.915,t),lerp(-.22,0,t)),...buig(lerp(1.25,.03,t)),kl:{to:1},arm:o=>({hand:k=>o.sh(k).add(V(0,-.52,lerp(-.03,.15,t))),pole:k=>V(k,0,-.5),ax:Xax}),leg:staan}),
+  calf:t=>{const p=.75*t,[y,z]=teen(0,p);return{O:V(0,.85+y,.02*t),...buig(0),kl:{sn:1,ft:1},arm:o=>hang(o),leg:()=>({ank:k=>V(k*.09,y,z),kp:()=>Zax,pitch:()=>p})}},
+  lunge:t=>{const u=1-t,p=.95*u,[y,z]=teen(-.85*u,p);return{O:V(0,lerp(.52,.915,t),lerp(-.33,0,t)),...buig(.08),kl:{th:1,sn:1,ft:'l'},arm:o=>hang(o),
+   leg:()=>({ank:k=>k>0?V(.09,.067,0):V(-.09,y+.06*Math.sin(Math.PI*u),z),kp:k=>k>0?Zax:V(0,-.9*u,lerp(1,.45,u)),pitch:k=>k>0?0:p})}},
+  bulg:t=>({O:V(0,lerp(.52,.84,t),lerp(-.2,-.1,t)),...buig(.18),kl:{th:1,sn:1},ben:'achter',arm:o=>hang(o),leg:()=>({ank:k=>k>0?V(.09,.067,.13):V(-.09,.53,-.76),kp:k=>k>0?Zax:V(0,-1,.45),pitch:k=>k>0?0:2.6})}),
+  bridge:t=>{const b=.38*t,U=V(-Math.cos(b),-Math.sin(b),0),F=V(-Math.sin(b),Math.cos(b),0);return{O:V(-.47,.12,0).addScaledVector(U,-.47),U,F,hf:.07,kl:{to:1,th:1},arm:o=>heup(o),leg:()=>({ank:k=>V(.42,.067,-k*.12),kp:()=>Yax,fd:()=>Xax})}},
+  thrust:t=>{const b=lerp(-.62,0,t),U=V(-Math.cos(b),-Math.sin(b),0),F=V(-Math.sin(b),Math.cos(b),0);return{O:V(-.47,.56,0).addScaledVector(U,-.47),U,F,hf:.07,kl:{to:1,th:1},ben:'dwars',arm:o=>heup(o),leg:()=>({ank:k=>V(.44,.067,-k*.13),kp:()=>Yax,fd:()=>Xax})}},
+  situp:t=>{const b=1.15*t;return{O:V(0,.12,0),U:V(-Math.cos(b),Math.sin(b),0),F:V(Math.sin(b),Math.cos(b),0),hf:.04,kl:{to:1,up:1,fo:1},arm:o=>({geen:1,hand:k=>o.at(-k*.07,.36+k*.025,.135),pole:k=>o.F.clone().addScaledVector(o.U,-1.2).addScaledVector(o.S,k*.6)}),leg:o=>lig(o)}}
+ };
+ const geen=(o,arm)=>{const a=arm||o.arm;return{...o,arm:x=>({...a(x),geen:1,one:0})}};
+ const buikl=()=>({O:V(0,.1,0),U:V(-Math.cos(.16),Math.sin(.16),0),F:V(-Math.sin(.16),-Math.cos(.16),0),st:1,leg:()=>({ank:k=>V(.855,.075,k*.09),kp:()=>V(0,-1,0),teen:()=>V(.12,-.025,0)})});
+ Object.assign(Y,{
+  pike:t=>{const a=lerp(.77,1.06,t),[ay]=teen(0,.6);return{O:V(0,ay+.858*Math.sin(a),-.42+.858*Math.cos(a)),U:V(0,-.8,.6),F:V(0,-.6,-.8),kl:{up:1,fo:1},arm:()=>({geen:1,hand:k=>V(k*.24,.045,.63),pole:k=>V(k,.2,-.5)}),leg:()=>({ank:k=>V(k*.09,ay,-.42),kp:()=>Zax,pitch:()=>.6})}},
+  tap:t=>{const a=Math.asin(.455/1.34),U=V(-Math.cos(a),Math.sin(a),0),F=V(-Math.sin(a),-Math.cos(a),0),O=V(.72,.1,0).addScaledVector(U,.86);return{O,U,F,st:1,steun:-1,
+   arm:o=>({geen:1,hand:k=>{const v=V(-.52,.045,k*.2);return k<0?v:v.lerp(o.at(-.13,.44,.1),1-t).add(V(0,0,.12*Math.sin(Math.PI*t)))},pole:k=>k>0?V(.2,-.2,1):V(.75,.25,-.3)}),
+   leg:o=>({ank:k=>o.at(k*.13,-.857,0),kp:()=>F,teen:()=>F.clone().multiplyScalar(.065)})}},
+  wpull:t=>({...buikl(),arm:o=>({geen:1,hand:k=>V(...l3(o.at(k*.3,.33,-.03).toArray(),o.at(k*.2,1.0,-.04).toArray(),t)),pole:k=>o.U.clone().multiplyScalar(-1).addScaledVector(o.S,k*.8).addScaledVector(o.F,-.15)})}),
+  angel:t=>({...buikl(),arm:o=>({geen:1,hand:k=>{const a=lerp(.18,2.95,t);return o.sh(k).addScaledVector(o.S,k*.54*Math.sin(a)).addScaledVector(o.U,-.54*Math.cos(a)).addScaledVector(o.F,-.03)},pole:()=>V(0,1,0)})}),
+  towel:t=>({O:V(0,.925,0),...buig(0),vastlos:1,kl:{fo:1,th:'r',sn:'r',ft:'r'},doek:1,arm:()=>({geen:1,up:k=>V(k*.07,-1,.05),fo:k=>mix([[k*.1,-.62,.8],[k*.06,.05,1],[k*.02,.7,.7]],t)}),
+   leg:()=>({ank:k=>k>0?V(.085,lerp(.4,.68,t),lerp(.28,.3,t)):V(-.09,.067,0),kp:()=>V(0,.2,1)})}),
+  bsquat:t=>geen(Y.squat(t),o=>({hand:k=>o.sh(k).add(V(-k*.06,.02,.53)),pole:()=>V(0,-1,0)})),
+  blunge:t=>geen(Y.lunge(t)),bcalf:t=>geen(Y.calf(t)),bside:t=>geen(Y.side(t)),bsumo:t=>geen(Y.sumo(t),goblet),
+  slbridge:t=>{const o=Y.bridge(t);return{...o,kl:{to:1,th:1,sn:'l',ft:'l'},arm:()=>({geen:1,hand:k=>V(.0,.045,-k*.3),pole:k=>V(0,.2,-k)}),
+   leg:x=>({ank:k=>k>0?V(.42,.067,-.1):x.at(-.07,0,0).add(V(.857*Math.cos(.37),.857*Math.sin(.37),0)),kp:()=>Yax,fd:()=>Xax,pitch:k=>k>0?0:-(Math.PI/2+.25)})}},
+  slrdl:t=>{const a=lerp(1.35,.03,t);return{O:V(0,lerp(.89,.915,t),lerp(-.13,0,t)),...buig(a),kl:{to:1,th:'l',sn:'l',ft:'l'},arm:o=>({geen:1,hand:k=>o.sh(k).add(V(k*.02,-.53,.03)),pole:()=>V(0,0,-1)}),
+   leg:x=>({ank:k=>k>0?V(.06,.067,0):x.at(-.08,-.855,0),kp:k=>k>0?Zax:x.F,pitch:k=>k>0?0:a})}}
+ });
+ Object.assign(VIEW,{pike:[1.1,.18],tap:[-.3,.25],wpull:[.55,.5],angel:[.4,.65],towel:[.85,.12],bsquat:VIEW.squat||[.8,.16],blunge:[1.05,.16],bcalf:[.9,.12],bside:[.3,.16],bsumo:[.4,.14],slbridge:[.5,.3],slrdl:[1.2,.16]});
+ Object.assign(Y,{
+  plank:()=>{const a=Math.asin(.235/1.34),U=V(-Math.cos(a),Math.sin(a),0),F=V(-Math.sin(a),-Math.cos(a),0);return{O:V(.72,.1,0).addScaledVector(U,.86),U,F,st:1,kl:{},arm:()=>({geen:1,up:()=>V(0,-1,0),fo:()=>V(-1,0,0)}),leg:o=>({ank:k=>o.at(k*.09,-.857,0),kp:()=>F,teen:()=>F.clone().multiplyScalar(.065)})}},
+  sideplank:()=>{const a=.326,U=V(-Math.cos(a),Math.sin(a),0);return{O:V(-.05,.363,0),U,F:V(0,0,1),st:1,kl:{},arm:o=>({geen:1,up:k=>k>0?U.clone().multiplyScalar(-1).addScaledVector(o.S,-.06):V(0,-1,0),fo:k=>k>0?U.clone().multiplyScalar(-1).addScaledVector(o.S,-.12).normalize():V(0,0,1)}),
+   leg:o=>({ank:k=>o.at(k*.04,-.855,0),kp:()=>o.F,teen:()=>V(0,0,.12)})}},
+  legraise:t=>{const p=lerp(.13,1.5,t);return{O:V(0,.12,0),U:LIE[0],F:LIE[1],kl:{th:1,sn:1,ft:1},arm:()=>({geen:1,hand:k=>V(0,.045,-k*.3),pole:k=>V(0,.2,-k)}),leg:o=>({ank:k=>o.at(k*.07,0,0).add(V(.857*Math.cos(p),.857*Math.sin(p),0)),kp:()=>V(-.5,1,0),fd:()=>Xax,pitch:()=>-(Math.PI/2+p-.15)})}},
+  deadbug:t=>{const a=lerp(1.35,0,t);return{O:V(0,.12,0),U:LIE[0],F:LIE[1],steun:1,kl:{up:1,fo:1,th:'r',sn:'r',ft:'r'},arm:o=>({geen:1,hand:k=>o.sh(k).add(k>0?V(0,.553,0):V(-.553*Math.sin(a),.553*Math.cos(a),0)),pole:()=>V(1,0,0)}),
+   leg:o=>({ank:k=>o.at(k*.07,0,0).add(k>0?V(lerp(.845,.43,t),lerp(.12,.43,t),0):V(.43,.43,0)),kp:()=>V(-.3,1,0),fd:()=>Xax,pitch:()=>-Math.PI/2-.05})}},
+  twist:t=>{const b=.95,h=lerp(-.85,.85,t),F0=V(Math.sin(b),Math.cos(b),0),F=F0.clone().multiplyScalar(Math.cos(h)).add(V(0,0,-Math.sin(h)));return{O:V(0,.12,0),U:V(-Math.cos(b),Math.sin(b),0),F,kl:{to:1,up:1,fo:1},arm:o=>({geen:1,hand:k=>o.at(k*.03,.28,.34),pole:k=>o.U.clone().multiplyScalar(-1).addScaledVector(o.S,k*.7)}),leg:o=>lig(o)}}
+ });
+ Object.assign(VIEW,{plank:[.5,.2],sideplank:[.35,.2],legraise:[.5,.25],deadbug:[.5,.3],twist:[.9,.25]});
+ const doek=[0,1].map(()=>limb(.013,.013,M.kit));
+ const heup=o=>({one:1,hand:k=>o.at(k*.16,.03,.17),pole:k=>o.S.clone().multiplyScalar(k).addScaledVector(o.F,-.3),dbw:o.at(0,0,.16),dbax:o.S});
+ Object.assign(VIEW,{row:[.95,.2],wide:[.7,.25],rear:[.6,.25],csrow:[.6,.35],curl:[.6,.14],hammer:[.6,.14],pullover:[.55,.35],onerow:[1.05,.2],squat:[.8,.16],sumo:[.4,.14],side:[.3,.16],rdl:[1.15,.16],calf:[.9,.12],lunge:[1.05,.16],bulg:[1.05,.18],bridge:[.5,.3],thrust:[.5,.25],situp:[.5,.28]});
+ const richt=(k,dy,dist,c)=>{const[y0,e0]=VIEW[k],a=y0+dy;cam.position.set(c.x+Math.sin(a)*Math.cos(e0)*dist,c.y+Math.sin(e0)*dist,c.z+Math.cos(a)*Math.cos(e0)*dist);cam.lookAt(c)};
+ const toon=cv=>{const w=Math.round(cv.clientWidth*Math.min(devicePixelRatio,2)),h=Math.round(w*.75);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+  if(rd.domElement.width!==w||rd.domElement.height!==h)rd.setSize(w,h,false);rd.render(sc,cam);const x=cv.getContext('2d');x.clearRect(0,0,w,h);x.drawImage(rd.domElement,0,0)};
+ const toonSkin=(key,maak)=>{skins[key]=skins[key]||maak();for(const n in skins)skins[n].visible=n===key};
+ const beenLos=v=>sides.forEach(q=>{q.th.show(v);q.sn.show(v);q.foot.visible=v});
+ const mtx=new T.Matrix4(),fm=new T.Matrix4();
+ function nieuw(cv,k,t,bench,dy){
+  const o=Y[k](t,bench);o.S=o.U.clone().cross(o.F);o.at=(s,u,f)=>o.O.clone().addScaledVector(o.S,s).addScaledVector(o.U,u).addScaledVector(o.F,f);o.sh=k=>o.at(.19*k,.47,0);
+  mtx.makeBasis(o.S,o.U,o.F).setPosition(o.O);body.matrix.copy(mtx);body.matrixWorldNeedsUpdate=true;
+  const loc=p=>{const d=p.clone().sub(o.O);return[d.dot(o.S),d.dot(o.U),d.dot(o.F)]},A=o.arm(o),L=o.leg(o),kl=o.kl||{up:1,fo:1},legs=[],arms=[],c=(v,k)=>v===1||v===(k>0?'r':'l')?M.mv:M.st;
+  sides.forEach((q,i)=>{
+   const s=o.sh(q.k);let el,ha,fd;
+   if(A.up){el=s.clone().addScaledVector(A.up(q.k).normalize(),.29);fd=A.fo(q.k);ha=el.clone().addScaledVector(fd,.27)}
+   else{[el,ha]=knik(s,A.hand(q.k),.29,.27,A.pole(q.k));fd=ha.clone().sub(el).normalize()}
+   const stil=o.steun===q.k;q.up.set(s,el);q.fo.set(el,ha);q.hand.position.copy(ha);q.up.show(!o.vast);q.up.mat(c(!stil&&kl.up));q.fo.mat(c(!stil&&kl.fo));q.hand.material=c(!stil&&kl.fo);arms.push([loc(s),loc(el)]);
+   const w=D[i];w.visible=!A.geen&&!(A.one&&i)&&!(A.solo&&i);
+   w.position.copy(ha).addScaledVector(fd,.012);w.quaternion.setFromUnitVectors(UP,A.ax==='p'?Xax.clone().cross(fd).normalize():A.ax||Xax);
+   const h=o.at(.07*q.k,0,0),[kn,an]=knik(h,L.ank(q.k),.43,.43,L.kp(q.k)),f=(L.fd?L.fd(q.k):Zax).clone().normalize(),p=L.pitch?L.pitch(q.k):0;
+   if(o.st){const he=an.clone(),to=an.clone();if(L.teen)to.add(L.teen(q.k));else{he.addScaledVector(f,-.02).y=.032;to.addScaledVector(f,.15).y=.024}legs.push([h,kn,an,he,to].map(loc))}
+   else{q.th.set(h,kn);q.sn.set(kn,an);q.th.mat(c(kl.th,q.k));q.sn.mat(c(kl.sn,q.k));q.foot.material=c(kl.ft,q.k);
+    const x=Yax.clone().cross(f).normalize(),z=f.clone().multiplyScalar(Math.cos(p)).addScaledVector(Yax,-Math.sin(p)),y=z.clone().cross(x);fm.makeBasis(x,y,z);q.foot.quaternion.setFromRotationMatrix(fm);q.foot.position.copy(an)}});
+  if(A.one){D[0].position.copy(A.dbw||o.at(...A.db));D[0].quaternion.setFromUnitVectors(UP,A.dbax)}
+  beenLos(!o.st);
+  doek.forEach((d,i)=>{d.show(!!o.doek);if(o.doek){const v=sides[0].foot.position;d.set(sides[i].hand.position,V(v.x+(i?-.035:.035),v.y-.06,v.z+.06))}});
+  if(o.st)toonSkin(k+(bench&&k==='pullover'),()=>skin(legs,o.vast&&arms,L.teen?null:[o.S.y,o.U.y,o.F.y,o.O.y]));
+  else toonSkin('romp'+(o.hf||0)+!!kl.to,()=>skin(null,null,null,o.hf||0,c(kl.to)));
+  inc.visible=o.ben==='inc';flat.visible=!!o.ben&&!inc.visible;flat.rotation.y=o.ben==='dwars'?Math.PI/2:0;flat.position.set(...(o.ben==='dwars'?[-.5,0,-.34]:o.ben==='achter'?[.3,0,-.82]:[0,0,0]));
+  const laag=['pullover','bridge','situp','slbridge','wpull','angel','tap','plank','sideplank','legraise','deadbug','twist'].includes(k)&&!bench||k==='situp',mid=['pullover','csrow','thrust'].includes(k)&&bench;
+  const bij=['row','wide','rear','onerow','squat','sumo','pike','bsumo'].includes(k);
+  richt(k,dy,laag?3.1:mid?3.4:bij?(k==='squat'?4:3.6):4.1,bij&&k!=='squat'?V(0,k==='sumo'||k==='bsumo'?.78:k==='pike'?.5:.7,.1):laag?V(0,.42,0):mid?V(-.1,.6,0):V(0,.92,['lunge','bulg','blunge'].includes(k)?-.25:0));toon(cv)}
+ return(cv,k,t,bench,dy)=>{
+  if(Y[k])return nieuw(cv,k,t,bench,dy);
+  beenLos(false);doek.forEach(d=>d.show(false));flat.position.set(0,0,0);flat.rotation.y=0;
+  const e=X[k](bench),lie=!e.stand&&!e.push;let U,Fw,O;
+  if(e.stand){[U,Fw]=STAND;O=V(0,.93,0)}
+  else if(e.push){const h=lerp(.2,.555,t),a=Math.asin((h-.1)/1.34);U=V(-Math.cos(a),Math.sin(a),0);Fw=V(-Math.sin(a),-Math.cos(a),0);O=V(.72,.1,0).addScaledVector(U,.86)}
+  else if(e.inc){U=V(-Math.cos(Math.PI/6),.5,0);Fw=V(.5,Math.cos(Math.PI/6),0);O=V(-.02,.54,0)}
+  else{[U,Fw]=LIE;O=V(0,bench?.56:.12,0)}
+  const S0=U.clone().cross(Fw),at=(o,s,u,f)=>o.clone().addScaledVector(S0,s).addScaledVector(U,u).addScaledVector(Fw,f);
+  mtx.makeBasis(S0,U,Fw).setPosition(O);body.matrix.copy(mtx);body.matrixWorldNeedsUpdate=true;
+  const [AU,AF]=lie?LIE:[U,Fw],dir=(v,q)=>S0.clone().multiplyScalar(v.x*q).addScaledVector(AU,v.y).addScaledVector(AF,v.z);
+  const hands=[],legs=[],arms=[],loc=p=>{const d=p.clone().sub(O);return[d.dot(S0),d.dot(U),d.dot(Fw)]};
+  sides.forEach((q,i)=>{
+   const s=at(O,.19*q.k,.47,0);let el,ha,fd;
+   if(e.push){ha=V(-.52,.045,S0.z*q.k*e.hx);const d=ha.clone().sub(s),L=Math.min(d.length(),.555),a=(.29*.29+L*L-.27*.27)/(2*L),h=Math.sqrt(Math.max(0,.29*.29-a*a));n(d);
+     const pole=V(.75,.25,S0.z*q.k*e.pz);pole.addScaledVector(d,-pole.dot(d)).normalize();el=s.clone().addScaledVector(d,a).addScaledVector(pole,h);fd=n(ha.clone().sub(el))}
+   else{el=s.clone().addScaledVector(dir(mix(e.up,t),q.k),.29);fd=dir(mix(e.fo,t),q.k);ha=el.clone().addScaledVector(fd,.27)}
+   q.up.set(s,el);q.up.show(!e.fix);q.up.mat(M.mv);q.fo.mat(M.mv);q.hand.material=M.mv;arms.push([loc(s),loc(el)]);q.fo.set(el,ha);q.hand.position.copy(ha);hands.push(ha);
+   const w=D[i];w.visible=!e.push&&(e.ax!=='one'||!i);
+   const ax={s:S0,f:AF,u:AU}[e.ax]||(e.ax==='p'?S0.clone().cross(fd).normalize():UP);w.position.copy(ha).addScaledVector(fd,.012);w.quaternion.setFromUnitVectors(UP,ax);
+   const hp=at(O,.07*q.k,0,0);let kn,an;
+   if(lie){const y=O.y,z=S0.z*q.k,b=bench||e.inc;kn=b?V(O.x+.42,.5,z*.17):V(.3,.43,z*.12);an=b?V(O.x+.47,.08,z*.19):V(.54,.08,z*.13)}
+   else{kn=at(O,.083*q.k,-.43,0);an=at(O,.096*q.k,-.86,0)}
+   const fw=lie?V(1,0,.1*S0.z*q.k):V(.1*q.k,0,1),he=e.push?an:an.clone().addScaledVector(fw,-.02),to=e.push?at(O,.096*q.k,-.87,.065):an.clone().addScaledVector(fw,.15);if(!e.push){he.y=.032;to.y=.024}
+   legs.push([hp,kn,an,he,to].map(loc))});
+  const key=e.stand&&!e.fix?'staand':(e.fix?k:e.push?'push':e.inc?'inc':'lig')+(lie&&bench);toonSkin(key,()=>skin(legs,e.fix&&arms,!e.push&&[S0.y,U.y,Fw.y,O.y]));
+  if(e.ax==='one')D[0].position.copy(hands[0]).add(hands[1]).multiplyScalar(.5).add(V(0,-.05,0));
+  inc.visible=!!e.inc;flat.visible=lie&&bench&&!e.inc;
+  richt(k,dy,(k==='fly'?.55:0)+(e.stand?4.35:bench&&lie?3.35:2.95),e.stand?V(0,1.02,0):V(-.1,bench&&lie?.6:.36,0));toon(cv);
+ };
+}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>
