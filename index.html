@@ -181,7 +181,7 @@ let G=null,scherm='home',blad=false,view=0,klaar=null,paused=matchMedia('(prefer
 const app=document.getElementById('app'),KORT=['PU','PL','LE'],MAT=[[2,'Zonder gewichten'],[0,'Zonder bank'],[1,'Met bank']];
 const aantal=i=>view===3?[2,4,6][i]:LV[i][1],minuten=i=>view===3?[8,15,25][i]:LV[i][2];
 const bron=()=>view===3?ABS:S.mat===2?LOS[view]:EX[view],top3=()=>{let l=2;while(l&&aantal(l)>bron().length)l--;return l},niveau=()=>Math.min(S.level,top3());
-const list=()=>bron().slice(0,aantal(niveau())).map(e=>S.mat===1&&e.b?{...e,...e.b}:e);
+const list=()=>{const l=bron().slice(0,aantal(niveau())).map(e=>S.mat===1&&e.b?{...e,...e.b}:e),z=e=>S.mat!==2&&view<3&&heeftKg(e)&&licht(e);return[...l.filter(e=>!z(e)),...l.filter(z)]};
 const vers=()=>S.draft&&S.draft.v===2&&S.draft.i!==undefined&&Date.now()-S.draft.t<432e5;
 if(!S.sessies){S.sessies=[];if(S.last)S.sessies.push(S.last);if(S.abs)S.sessies.push({d:3,t:S.abs})}
 
@@ -191,35 +191,52 @@ const range=e=>{const m=e.d.match(/(\d+)–(\d+)/);return m?[+m[1],+m[2]]:null},
 const hist=n=>S.log[n]||[],vorig=n=>hist(n).at(-1);
 // startgewichten: beginner na lange pauze, bicep curl 10 kg × 10
 const START={'Floor press':10,'Bench press':10,'Shoulder press':8,'Lateral raise':4,'Overhead triceps extension':8,'Incline press':8,'Floor fly':4,'Bench fly':4,'Lying triceps extension':4,
- 'Bent-over row':10,'Chest-supported row':10,'Rear delt fly':4,'Bicep curl':10,'Pullover op de vloer':8,'Pullover op de bank':8,'Hammer curl':8,'One-arm row':10,'Wide row':6,
- 'Goblet squat':12,'Romanian deadlift':10,'Reverse lunge':6,'Bulgarian split squat':4,'Glute bridge':12,'Hip thrust':12,'Calf raise':10,'Sumo squat':12,'Side lunge':6};
+ 'Bent-over row':10,'Chest-supported row':10,'Rear delt fly':4,'Bicep curl':10,'Pullover op de vloer':8,'Pullover op de bank':8,'Hammer curl':8,'One-arm row':10,'Wide row':8,
+ 'Goblet squat':12,'Romanian deadlift':10,'Reverse lunge':10,'Bulgarian split squat':8,'Glute bridge':12,'Hip thrust':12,'Calf raise':10,'Sumo squat':12,'Side lunge':8};
 const rond=w=>Math.max(MIN,Math.min(MAX,Math.round(w/STAP)*STAP)),drie=n=>[n,n,n];
-const voorstel=(e,nu)=>{const v=advies(e,nu);return{...v,r:drie(Math.min(...v.r))}};
-function advies(e,nu=Date.now()){
- const g=range(e),k=heeftKg(e),h=hist(e.n),v=h.at(-1);
- if(!v){
-  const z=k&&EX.flat().filter(x=>x.b&&x.f===e.f&&(x.b.f||x.f)===x.f).flatMap(x=>[x.n,x.b.n]).filter(n=>n!==e.n).map(vorig).find(Boolean);
-  if(z)return{w:rond(z.w),r:drie(g[0]),t:'Gebaseerd op je gewicht bij de andere variant van deze oefening.'};
-  return{w:k?START[e.n]||4:null,r:drie(e.sr||(g?g[0]:6)),t:k?'Voorzichtige start. Voelt het te licht, doe dan meer herhalingen of verhoog het gewicht.':e.sec?'Voorzichtige start. Kun je het netjes langer, hou dan langer vol.':'Voorzichtige start. Kun je er netjes meer, doe er dan meer.'};
- }
- const gedaan=v.r.filter(Boolean),laagst=Math.min(...gedaan),dagen=(nu-v.t)/864e5,w=k?rond(v.w):null,vol=gedaan.length===3,zelfde=v.r.map(x=>x||laagst);
- const lo=g?g[0]:1,hi=g?g[1]:49,st1=e.sec?5:1,knip=a=>a.map(x=>Math.max(st1,Math.min(e.sec?180:50,Math.round(x/st1)*st1)));
- if(dagen>21){const st=dagen>60?2:1;return k?{w:rond(w-st*STAP),r:drie(lo),t:`${Math.floor(dagen)} dagen geleden: iets lichter herbeginnen.`}:{w,r:knip(zelfde.map(x=>Math.round(x*(1-.2*st)))),t:`${Math.floor(dagen)} dagen geleden: iets minder dan toen.`}}
- if(k&&laagst<lo){const p=h.at(-2);
-  if(w>MIN&&p&&rond(p.w)===w&&Math.min(...p.r.filter(Boolean))<lo)return{w:w-STAP,r:drie(Math.round((lo+hi)/2)),t:`Twee keer onder ${lo} herhalingen: een stap lichter.`};
-  return{w,r:drie(lo),t:`Zelfde gewicht, eerst overal ${lo} herhalingen halen.`}}
- if(dagen>14)return{w,r:knip(zelfde),t:`${Math.floor(dagen)} dagen geleden: eerst hetzelfde herhalen.`};
- if(dagen<1.5)return{w,r:knip(zelfde),t:'Nog maar pas getraind: hetzelfde herhalen.'};
- if(!vol)return{w,r:knip(zelfde),t:'Vorige keer geen 3 sets: eerst dit volledig maken.'};
- if(k&&laagst>=hi){
-  if(w>=MAX)return{w,r:knip(v.r.map(x=>x+1)),t:'Maximumgewicht: herhalingen blijven opbouwen en traag laten zakken.'};
-  const p=h.at(-2),twee=p&&rond(p.w)===w&&p.r.filter(x=>x>=hi).length===3;
-  // onder 8 kg is 2 kg erbij een grote sprong: eerst bevestigen, tenzij het duidelijk te licht was
-  if(w<8&&!twee&&laagst<hi+4)return{w,r:drie(hi),t:`Alles gehaald. Nog één keer bevestigen, dan ${kg(w+STAP)}.`};
-  return{w:w+STAP,r:drie(lo),t:`Alles gehaald: ${kg(STAP)} erbij, terug naar ${lo} herhalingen.`}}
- if(!k&&g&&laagst>=hi)return{w,r:drie(hi),t:`Alles gehaald. Maak het zwaarder: ${e.z}.`};
- return{w,r:knip(v.r.map(x=>Math.max(x,Math.min(hi,x+st1)))),t:(k?'Zelfde gewicht, ':'')+(e.sec?'5 seconden meer per set.':'1 herhaling meer per set.')};
-}
+/* Zo weinig mogelijk van gewicht wisselen: alle gewone oefeningen van een sessie krijgen hetzelfde gewicht,
+   de lichte (zijwaarts heffen, flyes) een tweede en die staan achteraan. Het verschil in kracht zit in de herhalingen. */
+const LICHT=['lateral','fly','skull','rear'],licht=e=>LICHT.includes(e.f),DAG=864e5;
+const mini=x=>Math.min(...x.r.filter(Boolean)),volledig=x=>x.r.filter(Boolean).length===3;
+const vaakst=l=>{const m={};l.forEach(w=>m[w]=(m[w]||0)+1);return+Object.keys(m).sort((a,b)=>m[b]-m[a]||b-a)[0]};
+function laatsteGroep(dagen,li){
+ const rij=dagen.flatMap(d=>EX[d]).flatMap(x=>x.b?[x,{...x,...x.b}]:[x]).filter(x=>heeftKg(x)&&licht(x)===li).map(x=>({x,h:hist(x.n)})).filter(q=>q.h.length);
+ const t=Math.max(0,...rij.map(q=>q.h.at(-1).t));if(!t)return null;const l=rij.filter(q=>q.h.at(-1).t===t);
+ return{t,l,w:rond(vaakst(l.map(q=>rond(q.h.at(-1).w))))}}
+function sessieGewicht(e,nu){
+ const d=EX.findIndex(L=>L.some(x=>x.n===e.n||x.b&&x.b.n===e.n)),li=licht(e),g=laatsteGroep([d],li);
+ if(!g){const a=laatsteGroep([0,1,2],li);return{w:a?Math.min(a.w,li?4:10):li?4:10}}
+ if((nu-g.t)/DAG>21)return{w:rond(g.w-STAP),rust:Math.floor((nu-g.t)/DAG)};
+ const top=q=>{const v=q.h.at(-1),p=q.h.at(-2),hi=range(q.x)[1],ok=x=>x&&rond(x.w)===g.w&&volledig(x)&&mini(x)>=hi;return ok(v)&&(g.w>=8||ok(p)||mini(v)>=hi+4)};
+ const mee=g.l.filter(q=>rond(q.h.at(-1).w)>=g.w);
+ return mee.every(top)&&g.w<MAX&&(nu-g.t)/DAG<=14?{w:g.w+STAP,hoger:1}:{w:g.w}}
+function voorstel(e,nu=Date.now()){
+ const g=range(e),h=hist(e.n),st=e.sec?5:1;
+ const ander=EX.flat().filter(x=>x.b&&x.f===e.f&&(x.b.f||x.f)===x.f).flatMap(x=>[x.n,x.b.n]).filter(n=>n!==e.n).map(vorig).find(Boolean);
+ const v=h.at(-1)||(heeftKg(e)?ander:null),dagen=v?(nu-v.t)/DAG:0;
+ if(!heeftKg(e)){
+  const uit=(n,t)=>({w:null,r:drie(Math.max(st,Math.min(e.sec?180:50,Math.round(n/st)*st))),t});
+  if(!v)return uit(e.sr||(g?g[0]:6),e.sec?'Voorzichtige start. Kun je het netjes langer, hou dan langer vol.':'Voorzichtige start. Kun je er netjes meer, doe er dan meer.');
+  const n=mini(v);
+  if(dagen>21)return uit(n*(dagen>60?.6:.8),`${Math.floor(dagen)} dagen geleden: iets minder dan toen.`);
+  if(dagen>14)return uit(n,`${Math.floor(dagen)} dagen geleden: eerst hetzelfde herhalen.`);
+  if(dagen<1.5)return uit(n,'Nog maar pas getraind: hetzelfde herhalen.');
+  if(!volledig(v))return uit(n,'Vorige keer geen 3 sets: eerst dit volledig maken.');
+  if(g&&n>=g[1])return uit(g[1],`Alles gehaald. Maak het zwaarder: ${e.z}.`);
+  return uit(n+st,e.sec?'5 seconden meer per set.':'1 herhaling meer per set.')}
+ const[lo,hi]=g,G=sessieGewicht(e,nu),W=G.w,uit=(w,n,t)=>({w,r:drie(Math.max(4,Math.min(50,Math.round(n)))),t}),zelfde=licht(e)?'Zelfde lichte gewicht voor heel je sessie.':'Zelfde gewicht voor heel je sessie.';
+ if(!v)return uit(W,Math.max(lo-3,Math.min(hi,(e.sr||lo)+(START[e.n]||W)-W)),zelfde+' Pas de herhalingen aan als het te licht of te zwaar is.');
+ const n=mini(v),w0=rond(v.w),p=h.at(-2);
+ if(G.rust)return uit(W,lo,`${G.rust} dagen geleden: iets lichter herbeginnen.`);
+ // blijft dit te zwaar, dan mag enkel deze oefening afwijken
+ if(w0>=W&&n<lo-2&&p&&rond(p.w)===w0&&mini(p)<lo-2&&w0>MIN)return uit(w0-STAP,lo,'Twee keer te zwaar: enkel hier een stap lichter.');
+ if(w0<W&&n<hi&&h.some(x=>rond(x.w)>w0))return uit(w0,n+1,'Deze blijft voorlopig iets lichter dan de rest.');
+ if(w0!==W)return uit(W,Math.max(lo-3,Math.min(hi+8,30*(w0*(1+n/30)/W-1))),G.hoger?`Alles gehaald: ${kg(STAP)} erbij voor heel je sessie, met minder herhalingen.`:zelfde+' Daarom meer of minder herhalingen.');
+ if(dagen>14)return uit(W,n,`${Math.floor(dagen)} dagen geleden: eerst hetzelfde herhalen.`);
+ if(dagen<1.5)return uit(W,n,'Nog maar pas getraind: hetzelfde herhalen.');
+ if(!volledig(v))return uit(W,n,'Vorige keer geen 3 sets: eerst dit volledig maken.');
+ if(n>=hi)return uit(W,Math.min(n+1,W>=MAX?50:hi+8),W>=MAX?'Maximumgewicht: herhalingen blijven opbouwen en traag laten zakken.':'Gehaald. Het gewicht gaat omhoog zodra ook de rest van je sessie zover is.');
+ return uit(W,n+1,'Zelfde gewicht, 1 herhaling meer per set.')}
 function entry(e){const D=S.draft.ex;if(!D[e.n]){const v=voorstel(e);D[e.n]={w:v.w,r:v.r,tip:v,ok:[false,false,false]}}return D[e.n]}
 const regel=(e,v)=>{const r=v.r.filter(Boolean),u=e.sec?' sec':'';return(heeftKg(e)?kg(v.w)+', ':'')+(r.every(x=>x===r[0])?`${r.length} × ${r[0]}`:r.join(' / '))+u};
 // getallen in een schuifzone, het voorstel krijgt een stip
