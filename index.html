@@ -92,10 +92,26 @@ details{font-size:15px}summary{cursor:pointer;color:var(--mute);min-height:44px;
 .online{display:flex;justify-content:center;margin-top:10px}.online>*{font-size:15px;color:var(--mute);padding:0 12px;min-height:44px;display:flex;align-items:center}
 /* klaar */
 .done{list-style:none;padding:0;margin:20px 0 24px}.done li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.done span:last-child{text-align:right;font-weight:600}
-.ask{background:var(--soft);border-radius:18px;padding:18px;margin-bottom:20px}.ask h2{font-size:22px;margin-bottom:12px}.ask .sec{margin-top:10px;border-color:var(--mute)}
+.meer{margin:4px 0 10px}.meer h2{font-size:22px}.meer .day{margin-top:12px}.meer .day b{font-size:20px}.meer .sec{margin-top:12px}
+/* golf */
+#golf{position:absolute;inset:0;z-index:6;overflow:hidden;border-radius:inherit;pointer-events:none}
+#golf[hidden]{display:none}
+.golf{position:absolute;inset:-90px 0;color:var(--acc);animation:golf 2.9s cubic-bezier(.45,0,.3,1) both;pointer-events:auto}
+.golf .vlak{position:absolute;inset:89px 0;background:currentColor;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;color:var(--on);background:var(--acc)}
+.golf .vlak svg{width:84px;height:84px;fill:none;stroke:currentColor;stroke-width:3.4;stroke-linecap:round;stroke-linejoin:round}
+.golf .vlak path{stroke-dasharray:40;animation:vink .5s .85s ease-out both}
+.golf .vlak p{font-size:32px;line-height:1.12;font-weight:750;letter-spacing:-.02em;max-width:9em}
+.golf .rand{position:absolute;left:0;width:200%;height:90px;fill:currentColor;animation:deining 1.5s linear infinite}
+.golf .rand.b{top:0}.golf .rand.o{bottom:0;transform:scaleY(-1);animation-name:deining2}
+.golf .rand.licht{opacity:.4;animation-duration:2.2s;top:-26px;height:120px}
+@keyframes golf{0%{transform:translateY(100%)}32%,64%{transform:none}100%{transform:translateY(-100%)}}
+@keyframes deining{to{transform:translateX(-50%)}}
+@keyframes deining2{from{transform:scaleY(-1)}to{transform:translateX(-50%) scaleY(-1)}}
+@keyframes vink{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
+@media (prefers-reduced-motion:reduce){.golf{animation:stil 2.2s both}.golf *{animation:none!important}@keyframes stil{0%,100%{opacity:0}12%,85%{opacity:1}}}
 </style>
 </head>
-<body><div class="phone"><div class="stat" aria-hidden="true"><span id="uur"></span><i></i><span></span></div><main id="app"></main><div id="lade"></div></div>
+<body><div class="phone"><div class="stat" aria-hidden="true"><span id="uur"></span><i></i><span></span></div><main id="app"></main><div id="lade"></div><div id="golf" role="status" hidden></div></div>
 <script>
 const DAYS=['Push','Pull','Legs','Abs'],SUB=['Borst, schouders, triceps','Rug, achterkant schouders, biceps','Benen, billen, kuiten','Buik en zijkant van je romp'];
 const LV=[['Kort',3,20],['Middellang',5,35],['Lang',7,50]];
@@ -182,7 +198,7 @@ let G=null,door=null,scherm='home',blad=false,view=0,klaar=null,paused=matchMedi
 const app=document.getElementById('app'),KORT=['PU','PL','LE'],MAT=[[2,'Zonder gewichten'],[0,'Zonder bank'],[1,'Met bank']];
 const aantal=i=>view===3?[2,4,6][i]:LV[i][1],minuten=i=>view===3?[8,15,25][i]:LV[i][2];
 const bron=()=>view===3?ABS:S.mat===2?LOS[view]:EX[view],top3=()=>{let l=2;while(l&&aantal(l)>bron().length)l--;return l},niveau=()=>Math.min(S.level,top3());
-const list=()=>{const l=bron().slice(0,aantal(niveau())).map(e=>S.mat===1&&e.b?{...e,...e.b}:e),z=e=>S.mat!==2&&view<3&&heeftKg(e)&&licht(e);return[...l.filter(e=>!z(e)),...l.filter(z)]};
+const list=()=>{const van=scherm==='oef'&&S.draft&&S.draft.verl&&S.draft.d===view?aantal(S.draft.van):0,l=bron().slice(van,aantal(niveau())).map(e=>S.mat===1&&e.b?{...e,...e.b}:e),z=e=>S.mat!==2&&view<3&&heeftKg(e)&&licht(e);return[...l.filter(e=>!z(e)),...l.filter(z)]};
 const vers=()=>S.draft&&S.draft.v===2&&S.draft.i!==undefined&&Date.now()-S.draft.t<432e5;
 if(!S.sessies){S.sessies=[];if(S.last)S.sessies.push(S.last);if(S.abs)S.sessies.push({d:3,t:S.abs})}
 
@@ -322,21 +338,30 @@ function oefening(){
  ${v?`<p style="margin-top:8px">${h.slice(-5).reverse().map(x=>`${day(x.t)}: ${regel(e,x)}`).join('<br>')}</p>`:''}
  <a class="link" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.q+' form')}">Video's op YouTube</a></details></div>
  <div class="foot">${i?'<button class="sec" data-stap="-1">Vorige</button>':''}${laatst?'<button class="go" data-finish>Afronden</button>':'<button class="go" data-stap="1">Volgende</button>'}</div>`}
-function einde(){return`<h1 style="margin-top:20px">${DAYS[klaar.d]} is klaar</h1><p class="mute">${klaar.d===3?'Bewaard, je cyclus blijft staan.':`Bewaard. Volgende in je cyclus: ${DAYS[S.next].toLowerCase()}.`}</p>
- <ul class="done">${klaar.rij.map(([n,r])=>`<li><span>${n}</span><span class="${r?'':'mute'}">${r||'Niet geregistreerd'}</span></li>`).join('')}</ul>
- ${klaar.d===3||klaar.ab?'<div class="foot"><button class="go" data-home>Naar start</button></div>':'<div class="ask"><h2>Doe je vandaag nog abs?</h2><button class="go" data-day="3">Ja, abs erbij</button><button class="sec" data-home>Nee, klaar voor vandaag</button></div>'}`}
+const vandaagGedaan=f=>S.sessies.some(q=>f(q.d)&&new Date(q.t).toDateString()===new Date().toDateString());
+function einde(){const k=klaar,verl=k.d<3&&k.l<k.max,ab=k.d<3&&!vandaagGedaan(d=>d===3),n=verl?k.aantallen[k.l+1]-k.aantallen[k.l]:0;
+ return`<h1 style="margin-top:20px">${k.titel}</h1><ul class="done">${k.rij.map(([n,r])=>`<li><span>${n}</span><span class="${r?'':'mute'}">${r||'Niet geregistreerd'}</span></li>`).join('')}</ul>
+ ${verl||ab?`<div class="meer"><h2>Wil je verder?</h2>${verl?`<button class="day" data-verleng><span><b>${DAYS[k.d]} verlengen</b><span class="mute">${n} oefeningen, ${LV[k.l+1][2]-LV[k.l][2]} min</span></span></button>`:''}${ab?`<button class="day" data-day="3"><span><b>Abs erbij</b><span class="mute">Vanaf 8 min</span></span></button>`:''}<button class="sec" data-home>Klaar voor vandaag</button></div>`:'<div class="foot"><button class="go" data-home>Naar start</button></div>'}`}
+let golfTijd=0;
+function golf(tekst){const g=document.getElementById('golf'),rand=c=>`<svg class="rand ${c}" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48C50 8 150 8 200 48S350 88 400 48 550 8 600 48 750 88 800 48V91H0Z"/></svg>`;
+ g.innerHTML=`<div class="golf">${rand('licht b')}${rand('b')}${rand('o')}<div class="vlak"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 25l9 9 18-20"/></svg><p>${tekst}</p></div></div>`;
+ g.hidden=false;clearTimeout(golfTijd);const weg=()=>{g.hidden=true;g.innerHTML=''};golfTijd=setTimeout(weg,2950);g.onclick=e=>{e.stopPropagation();clearTimeout(golfTijd);weg()}}
 function render(boven=true){app.innerHTML={home,oef:oefening,klaar:einde}[scherm]();const lade=document.getElementById('lade');lade.innerHTML=blad?paneel():'';app.inert=blad;vul();toonRust();waak();if(boven)app.scrollTop=0;draw();save()}
 let clock=0,prev=0;const yaw={};let drag=null,moved=false;
 function draw(){const c=app.querySelector('canvas');if(c&&G)G(c,c.dataset.g,(1-Math.cos(clock/3400*2*Math.PI))/2,S.mat===1&&view!==3,yaw[c.dataset.g]||0)}
 function tick(n){if(!paused&&scherm==='oef'){clock+=Math.min(n-prev,60);draw()}prev=n;requestAnimationFrame(tick)}
 function rondAf(){
- door=null;
- stopRust();
- const t=Date.now(),keys=[],rij=list().map(e=>{const c=S.draft.ex[e.n];return[e.n,c&&c.ok.some(Boolean)?regel(e,{w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)}):'']});
- for(const[n,c]of Object.entries(S.draft.ex))if(c.ok.some(Boolean)){(S.log[n]=S.log[n]||[]).push({t,w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)});keys.push(n)}
- S.undo={next:S.next,last:S.last,draft:S.draft,keys,t};S.draft=null;S.sessies=[...S.sessies,{d:view,t}].slice(-400);
- if(view<3){S.last={d:view,t};S.next=(view+1)%3}
- klaar={d:view,rij,ab:S.sessies.some(q=>q.d===3&&new Date(q.t).toDateString()===new Date(t).toDateString())};scherm='klaar';S.vuil=true;save();synchro()}
+ door=null;stopRust();const dr=S.draft,verl=dr.verl,t=verl||Date.now(),keys=[],l=view<3?niveau():0,mat=S.mat;
+ const waarde=c=>({w:c.w,r:c.r.map((x,i)=>c.ok[i]?x:0)}),rij=list().map(e=>{const c=dr.ex[e.n];return[e.n,c&&c.ok.some(Boolean)?regel(e,waarde(c)):'']});
+ for(const[n,c]of Object.entries(dr.ex))if(c.ok.some(Boolean)){S.log[n]=[...(S.log[n]||[]).filter(x=>x.t!==t),{t,...waarde(c)}].sort((a,b)=>a.t-b.t);keys.push(n)}
+ if(verl){ // zelfde sessie: cyclus en bolletjes blijven zoals ze waren
+  if(S.undo&&S.undo.t===t){S.undo.keys=[...new Set([...S.undo.keys,...keys])];const o=S.undo.draft;o.ex={...o.ex,...dr.ex};o.keuze=[l,mat]}
+  S.level=dr.basis}
+ else{S.undo={next:S.next,last:S.last,draft:dr,keys,t};S.sessies=[...S.sessies,{d:view,t}].slice(-400);if(view<3){S.last={d:view,t};S.next=(view+1)%3}}
+ S.draft=null;scherm='klaar';
+ const heel=vandaagGedaan(d=>d<3)&&vandaagGedaan(d=>d===3),titel=heel?'Volledige training gedaan':DAYS[view]+' gedaan';
+ klaar={d:view,t,l,mat,max:view<3?top3():0,aantallen:LV.map(x=>x[1]),rij:[...(verl?dr.rij:[]),...rij],titel};
+ S.vuil=true;save();synchro();golf(titel)}
 const telefoon=document.querySelector('.phone');
 telefoon.addEventListener('click',ev=>{
  const b=ev.target.closest('button,.dim');if(!b)return;const d=b.dataset;
@@ -347,8 +372,9 @@ telefoon.addEventListener('click',ev=>{
  if('toon' in d){const f=huidig().f;S.weg[f]?delete S.weg[f]:S.weg[f]=1;render(false);return}
  if('day' in d){view=+d.day;scherm='home';blad=true}
  else if('home' in d)scherm='home';
- else if('start' in d){if(!vers()||S.draft.d!==view)S.draft={v:2,d:view,t:Date.now(),ex:{}};S.draft.i=0;S.draft.keuze=[S.level,S.mat];S.undo=null;clock=0;blad=false;scherm='oef'}
+ else if('start' in d){if(!vers()||S.draft.d!==view||S.draft.verl)S.draft={v:2,d:view,t:Date.now(),ex:{}};S.draft.i=0;S.draft.keuze=[S.level,S.mat];S.undo=null;clock=0;blad=false;scherm='oef'}
  else if('door' in d)door=new Date().toDateString();
+ else if('verleng' in d){const l=klaar.l;view=klaar.d;S.draft={v:2,d:view,t:Date.now(),ex:{},i:0,verl:klaar.t,van:l,basis:S.level,keuze:[l+1,klaar.mat],rij:klaar.rij};S.level=l+1;S.mat=klaar.mat;clock=0;scherm='oef'}
  else if('verder' in d){view=S.draft.d;[S.level,S.mat]=S.draft.keuze;scherm='oef'}
  else if('stap' in d){S.draft.i+=+d.stap;clock=0}
  else if('finish' in d)rondAf();
