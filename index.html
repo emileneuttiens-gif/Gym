@@ -51,7 +51,7 @@ a.link{display:inline-flex;align-items:center;min-height:44px}
 .day b{font-size:25px;display:block;letter-spacing:-.01em;line-height:1.2}
 .day.next{border:3px solid var(--acc);background:var(--soft);padding-block:26px;box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 22%,transparent)}
 .day.next .mute{color:var(--ink)}
-.now{font-size:14px;font-weight:700;color:var(--acc);text-align:right;line-height:1.2}
+.now{white-space:nowrap;font-size:14px;font-weight:700;color:var(--acc);text-align:right;line-height:1.2}
 .al{background:var(--soft);border-radius:18px;padding:22px 18px 18px;text-align:center}.al p{font-size:22px;font-weight:700;letter-spacing:-.01em;margin-bottom:16px}.al .sec{border-color:var(--mute)}
 .day.abs{margin-top:22px;padding-block:10px}.day.abs b{font-size:19px}
 .res{background:var(--kit);color:#fff;border-radius:16px;padding:12px 16px;width:100%;text-align:left;margin-bottom:4px;font-weight:650}
@@ -109,10 +109,28 @@ details{font-size:15px}summary{cursor:pointer;color:var(--mute);min-height:44px;
 @keyframes deining2{from{transform:scaleY(-1)}to{transform:translateX(-50%) scaleY(-1)}}
 @keyframes vink{from{stroke-dashoffset:40}to{stroke-dashoffset:0}}
 @media (prefers-reduced-motion:reduce){.golf{animation:stil 2.2s both}.golf *{animation:none!important}@keyframes stil{0%,100%{opacity:0}12%,85%{opacity:1}}}
+/* kerstthema: van 1 december tot en met 6 januari, zie KERST in het script */
+#sneeuw{display:none}
+.kerst{--bg:#eaf0ee;--rood:#b92d2b;--goud:#e3b557;--sneeuw:#fff;--vlok:#8fa79d}
+@media (prefers-color-scheme:dark){.kerst{--bg:#0d1a15;--card:#15261f;--line:#2f473c;--soft:#1b3a2d;--rood:#c43532;--sneeuw:#eef5f1;--vlok:#dfeae5}}
+.kerst #sneeuw{display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.kerst #app,.kerst .stat{position:relative}
+.kerst .go{background:var(--rood);color:#fff}
+.kerst .week{position:relative;margin-top:34px;margin-bottom:22px}
+.kerst .week:before{content:'';position:absolute;left:-18px;right:-18px;top:-21px;height:26px;background:var(--acc);-webkit-mask:var(--koord) center/100% 100% no-repeat;mask:var(--koord) center/100% 100% no-repeat;--koord:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 26' preserveAspectRatio='none'%3E%3Cpath d='M0 2Q65 22 130 9T260 9T390 2' fill='none' stroke='%23000' stroke-width='3'/%3E%3C/svg%3E")}
+.kerst .week b{position:relative;background:var(--card)}
+.kerst .week b:before{content:'';position:absolute;left:50%;top:-9px;width:11px;height:8px;margin-left:-5.5px;border-radius:3px 3px 0 0;background:var(--goud)}
+.kerst .week .vol{border-color:transparent;color:#fff;background:radial-gradient(circle at 32% 26%,rgb(255 255 255/.55) 0 9%,transparent 24%),var(--bal)}
+.kerst .week .k0{--bal:var(--rood)}.kerst .week .k1{--bal:var(--goud);color:#2a1c00}.kerst .week .k2{--bal:#1c7a55}
+.kerst .week .nu b{border-color:var(--ink)}
+.kerst .day.next,.kerst .al{position:relative}
+.kerst .day.next:before,.kerst .al:before{content:'';position:absolute;left:10px;right:10px;top:-10px;height:22px;background:var(--sneeuw);filter:drop-shadow(0 1px 1px rgb(0 0 0/.18));-webkit-mask:var(--dak) center/100% 100% no-repeat;mask:var(--dak) center/100% 100% no-repeat;--dak:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 330 22' preserveAspectRatio='none'%3E%3Cpath d='M4 12C14 2 40 5 62 5S120 1 160 4 240 1 270 5 316 2 326 11C330 17 318 19 311 14 300 12 297 21 286 20 274 19 276 12 262 12 246 12 246 17 234 16 220 15 222 11 204 11 186 11 184 20 170 19 156 18 158 12 140 12 122 12 120 16 106 15 92 14 92 11 78 11 62 11 62 20 48 19 34 18 36 12 24 13 14 15 0 18 4 12Z'/%3E%3C/svg%3E")}
+.kerst .golf .rand.licht{color:var(--sneeuw);opacity:1}
 </style>
 </head>
-<body><div class="phone"><div class="stat" aria-hidden="true"><span id="uur"></span><i></i><span></span></div><main id="app"></main><div id="lade"></div><div id="golf" role="status" hidden></div></div>
+<body><div class="phone"><canvas id="sneeuw" aria-hidden="true"></canvas><div class="stat" aria-hidden="true"><span id="uur"></span><i></i><span></span></div><main id="app"></main><div id="lade"></div><div id="golf" role="status" hidden></div></div>
 <script>
+const KERST=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<7)(new Date());document.documentElement.classList.toggle('kerst',KERST);
 const DAYS=['Push','Pull','Legs','Abs'],SUB=['Borst, schouders, triceps','Rug, achterkant schouders, biceps','Benen, billen, kuiten','Buik en zijkant van je romp'];
 const LV=[['Kort',3,20],['Middellang',5,35],['Lang',7,50]];
 let S={next:0,level:0,mat:null,weg:{},gewist:[],vuil:false,last:null,undo:null,log:{},draft:null};
@@ -322,7 +340,7 @@ function home(){
  const datum=nu.toLocaleDateString('nl-BE',{weekday:'long',day:'numeric',month:'long'});
  return`<p class="mute">Vandaag</p><h1>${datum[0].toUpperCase()+datum.slice(1)}</h1>
  <ul class="week" aria-label="Laatste 7 dagen">${dagen.map((d,i)=>{const x=S.sessies.filter(q=>new Date(q.t).toDateString()===d.toDateString()),c=x.filter(q=>q.d<3).at(-1),ab=x.some(q=>q.d===3);
-  return`<li class="${i===6?'nu':''}" aria-label="${d.toLocaleDateString('nl-BE',{weekday:'long'})}: ${[c&&DAYS[c.d],ab&&'abs'].filter(Boolean).join(' en ')||'niet getraind'}"><b class="${c?'vol':''}">${c?KORT[c.d]:''}</b><span>${d.toLocaleDateString('nl-BE',{weekday:'short'}).slice(0,2)}</span><em class="${ab?'ab':''}">${ab?'AB':''}</em></li>`}).join('')}</ul>
+  return`<li class="${i===6?'nu':''}" aria-label="${d.toLocaleDateString('nl-BE',{weekday:'long'})}: ${[c&&DAYS[c.d],ab&&'abs'].filter(Boolean).join(' en ')||'niet getraind'}"><b class="${c?'vol k'+c.d:''}">${c?KORT[c.d]:''}</b><span>${d.toLocaleDateString('nl-BE',{weekday:'short'}).slice(0,2)}</span><em class="${ab?'ab':''}">${ab?'AB':''}</em></li>`}).join('')}</ul>
  ${vers()?`<button class="res" data-verder>Verder met ${DAYS[S.draft.d].toLowerCase()}, oefening ${S.draft.i+1}</button>`:''}
  ${S.sessies.some(q=>q.d<3&&new Date(q.t).toDateString()===nu.toDateString())&&door!==nu.toDateString()?'<div class="al"><p>Vandaag al getraind</p><button class="sec" data-door>Toch doorgaan</button></div>':[0,1,2].map(d=>`<button class="day ${d===S.next?'next':''}" data-day="${d}"><span><b>${DAYS[d]}</b><span class="mute">${SUB[d]}</span></span>${d===S.next?'<span class="now">Nu aan<br>de beurt</span>':''}</button>`).join('')}
  <button class="day abs" data-day="3"><span><b>Abs</b><span class="mute">Los van je cyclus</span></span></button>
@@ -342,6 +360,13 @@ const vandaagGedaan=f=>S.sessies.some(q=>f(q.d)&&new Date(q.t).toDateString()===
 function einde(){const k=klaar,verl=k.d<3&&k.l<k.max,ab=k.d<3&&!vandaagGedaan(d=>d===3),n=verl?k.aantallen[k.l+1]-k.aantallen[k.l]:0;
  return`<h1 style="margin-top:20px">${k.titel}</h1><ul class="done">${k.rij.map(([n,r])=>`<li><span>${n}</span><span class="${r?'':'mute'}">${r||'Niet geregistreerd'}</span></li>`).join('')}</ul>
  ${verl||ab?`<div class="meer"><h2>Wil je verder?</h2>${verl?`<button class="day" data-verleng><span><b>${DAYS[k.d]} verlengen</b><span class="mute">${n} oefeningen, ${LV[k.l+1][2]-LV[k.l][2]} min</span></span></button>`:''}${ab?`<button class="day" data-day="3"><span><b>Abs erbij</b><span class="mute">Vanaf 8 min</span></span></button>`:''}<button class="sec" data-home>Klaar voor vandaag</button></div>`:'<div class="foot"><button class="go" data-home>Naar start</button></div>'}`}
+if(KERST){ // sneeuw, niet tijdens het trainen
+ const cv=document.getElementById('sneeuw'),x=cv.getContext('2d'),stil=matchMedia('(prefers-reduced-motion:reduce)'),V=Array.from({length:42},()=>({x:Math.random(),y:Math.random(),r:.9+Math.random()*2.1,s:.02+Math.random()*.035,f:Math.random()*6.3}));let vorigT=0,leeg=true;
+ const sneeuw=t=>{requestAnimationFrame(sneeuw);const dt=Math.min(t-vorigT,60)/1000;vorigT=t;const aan=scherm!=='oef';if(!aan){if(!leeg){x.clearRect(0,0,cv.width,cv.height);leeg=true}return}
+  if(stil.matches&&!leeg)return;leeg=false;const q=Math.min(devicePixelRatio,2),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!==Math.round(w*q)||cv.height!==Math.round(h*q)){cv.width=Math.round(w*q);cv.height=Math.round(h*q)}
+  x.setTransform(q,0,0,q,0,0);x.clearRect(0,0,w,h);x.fillStyle=getComputedStyle(cv).getPropertyValue('--vlok');
+  for(const v of V){v.y+=v.s*dt*(.6+v.r*.4);if(v.y>1.02){v.y=-.02;v.x=Math.random()}x.globalAlpha=.25+v.r*.17;x.beginPath();x.arc(v.x*w+Math.sin(t/1400+v.f)*7,v.y*h,v.r,0,6.3);x.fill()}};
+ requestAnimationFrame(sneeuw)}
 let golfTijd=0;
 function golf(tekst){const g=document.getElementById('golf'),rand=c=>`<svg class="rand ${c}" viewBox="0 0 800 90" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48C50 8 150 8 200 48S350 88 400 48 550 8 600 48 750 88 800 48V91H0Z"/></svg>`;
  g.innerHTML=`<div class="golf">${rand('licht b')}${rand('b')}${rand('o')}<div class="vlak"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M11 25l9 9 18-20"/></svg><p>${tekst}</p></div></div>`;
@@ -458,6 +483,10 @@ function make3d(T){
  const skins={};
  const sides=[1,-1].map(k=>({k,up:limb(.055,.043,M.mv),fo:limb(.043,.034,M.mv),hand:mesh(ball,M.mv),th:limb(.07,.053,M.mv),sn:limb(.053,.036,M.mv),foot:mesh(footG,M.mv)}));
  sides.forEach(q=>q.hand.scale.setScalar(.037));
+ const muts=new T.Group();body.add(muts);muts.visible=KERST;
+ if(KERST){const rood=new T.MeshStandardMaterial({color:css('--rood'),roughness:.8}),wit=new T.MeshStandardMaterial({color:'#f6f8f5',roughness:.95}),pt=[[.088,0],[.084,.035],[.066,.08],[.044,.125],[.024,.165],[.011,.195]];
+  const kap=new T.LatheGeometry(pt.map(q=>new T.Vector2(...q)),32),ps=kap.attributes.position;for(let i=0;i<ps.count;i++){const y=ps.getY(i);ps.setX(i,ps.getX(i)+y*y*1.7);ps.setZ(i,ps.getZ(i)-y*y*.9)}kap.computeVertexNormals();rood.side=T.DoubleSide;
+  mesh(kap,rood,muts);const rand=mesh(new T.TorusGeometry(.083,.02,14,36),wit,muts);rand.rotation.x=Math.PI/2;const bol=mesh(ball,wit,muts);bol.scale.setScalar(.027);bol.position.set(.068,.2,-.036);muts.position.y=.785;muts.rotation.x=-.12}
  const dumb=()=>{const g=new T.Group(),h=mesh(new T.CylinderGeometry(.015,.015,.26,14),M.db,g);[-.1,.1].forEach(y=>{const o=mesh(new T.CylinderGeometry(.075,.075,.06,28),M.db,g);o.position.y=y;const i=mesh(new T.CylinderGeometry(.055,.055,.03,28),M.db,g);i.position.y=y*1.42});sc.add(g);return g},D=[dumb(),dumb()];
  const box=(par,x,y,z,a,b,c)=>{const o=mesh(new T.BoxGeometry(a,b,c),M.kit,par);o.position.set(x,y,z);return o};
  const flat=new T.Group(),inc=new T.Group();sc.add(flat,inc);
@@ -566,7 +595,7 @@ function make3d(T){
    else{q.th.set(h,kn);q.sn.set(kn,an);q.th.mat(c(kl.th,q.k));q.sn.mat(c(kl.sn,q.k));q.foot.material=c(kl.ft,q.k);
     const x=Yax.clone().cross(f).normalize(),z=f.clone().multiplyScalar(Math.cos(p)).addScaledVector(Yax,-Math.sin(p)),y=z.clone().cross(x);fm.makeBasis(x,y,z);q.foot.quaternion.setFromRotationMatrix(fm);q.foot.position.copy(an)}});
   if(A.one){D[0].position.copy(A.dbw||o.at(...A.db));D[0].quaternion.setFromUnitVectors(UP,A.dbax)}
-  beenLos(!o.st);
+  muts.position.z=(o.hf||0)-.004;beenLos(!o.st);
   doek.forEach((d,i)=>{d.show(!!o.doek);if(o.doek){const v=sides[0].foot.position;d.set(sides[i].hand.position,V(v.x+(i?-.035:.035),v.y-.06,v.z+.06))}});
   if(o.st)toonSkin(k+(bench&&k==='pullover'),()=>skin(legs,o.vast&&arms,L.teen?null:[o.S.y,o.U.y,o.F.y,o.O.y]));
   else toonSkin('romp'+(o.hf||0)+!!kl.to,()=>skin(null,null,null,o.hf||0,c(kl.to)));
@@ -576,7 +605,7 @@ function make3d(T){
   richt(k,dy,laag?3.1:mid?3.4:bij?(k==='squat'?4:3.6):4.1,bij&&k!=='squat'?V(0,k==='sumo'||k==='bsumo'?.78:k==='pike'?.5:.7,.1):laag?V(0,.42,0):mid?V(-.1,.6,0):V(0,.92,['lunge','bulg','blunge'].includes(k)?-.25:0));toon(cv)}
  return(cv,k,t,bench,dy)=>{
   if(Y[k])return nieuw(cv,k,t,bench,dy);
-  beenLos(false);doek.forEach(d=>d.show(false));flat.position.set(0,0,0);flat.rotation.y=0;
+  muts.position.z=-.004;beenLos(false);doek.forEach(d=>d.show(false));flat.position.set(0,0,0);flat.rotation.y=0;
   const e=X[k](bench),lie=!e.stand&&!e.push;let U,Fw,O;
   if(e.stand){[U,Fw]=STAND;O=V(0,.93,0)}
   else if(e.push){const h=lerp(.2,.555,t),a=Math.asin((h-.1)/1.34);U=V(-Math.cos(a),Math.sin(a),0);Fw=V(-Math.sin(a),-Math.cos(a),0);O=V(.72,.1,0).addScaledVector(U,.86)}
