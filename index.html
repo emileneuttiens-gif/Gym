@@ -309,6 +309,7 @@ function voegSamen(ver){
  const uniek=(a,b,ok)=>[...new Map([...(Array.isArray(b)?b:[]),...(a||[])].filter(x=>x&&getal(x.t)&&!weg.has(x.t)&&ok(x)).map(x=>[x.t,x])).values()].sort((x,y)=>x.t-y.t);
  const log={};for(const n of new Set([...Object.keys(S.log),...Object.keys(ver.log||{})]))log[n]=uniek(S.log[n],(ver.log||{})[n],x=>Array.isArray(x.r)&&x.r.every(getal)&&x.r.some(Boolean)&&(x.w===null||getal(x.w)));
  S.log=log;S.sessies=uniek(S.sessies,ver.sessies,x=>[0,1,2,3].includes(x.d)).slice(-400);
+ if(S.undo&&weg.has(S.undo.t))S.undo=null;
  const l=S.sessies.filter(x=>x.d<3).at(-1);if(l){S.last=l;S.next=(l.d+1)%3}}
 const pakket=()=>({log:S.log,sessies:S.sessies,gewist:S.gewist});
 const orde=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
