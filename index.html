@@ -90,6 +90,12 @@ a.link{display:inline-flex;align-items:center;min-height:44px}
 .cue{margin:0 0 8px;padding-left:20px}.cue li{margin-bottom:4px}
 details{font-size:15px}summary{cursor:pointer;color:var(--mute);min-height:44px;display:flex;align-items:center}summary:before{content:'+';width:18px}details[open] summary:before{content:'−'}
 .online{display:flex;justify-content:center;margin-top:10px}.online>*{font-size:15px;color:var(--mute);padding:0 12px;min-height:44px;display:flex;align-items:center}
+.phone>#lade .blad{bottom:var(--kb,0px)}
+.weeg{display:grid;gap:14px}.weeg label{text-align:center;font-size:22px;font-weight:700;letter-spacing:-.01em}
+.weeg .inv{display:flex;justify-content:center;align-items:baseline;gap:8px;font-size:24px;font-weight:650;color:var(--mute)}
+.weeg input{width:4.2em;min-height:76px;font:inherit;font-size:50px;font-weight:750;letter-spacing:-.03em;text-align:right;color:var(--ink);background:none;border:0;border-bottom:3px solid var(--line);border-radius:0;padding:0 4px;font-variant-numeric:tabular-nums}
+.weeg input:focus{outline:0;border-color:var(--acc)}.weeg .fout{color:var(--kit);text-align:center;font-size:15px;min-height:20px}
+.lijn{display:block;width:100%;height:84px;overflow:visible}.lijn path{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.lijn circle{fill:var(--acc)}
 /* klaar */
 .done{list-style:none;padding:0;margin:20px 0 24px}.done li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}.done span:last-child{text-align:right;font-weight:600}
 .meer{margin:4px 0 10px}.meer h2{font-size:22px}.meer .day{margin-top:12px}.meer .day b{font-size:20px}.meer .sec{margin-top:12px}
@@ -133,7 +139,7 @@ details{font-size:15px}summary{cursor:pointer;color:var(--mute);min-height:44px;
 const KERST=(d=>d.getMonth()===11||d.getMonth()===0&&d.getDate()<7)(new Date());document.documentElement.classList.toggle('kerst',KERST);
 const DAYS=['Push','Pull','Legs','Abs'],SUB=['Borst, schouders, triceps','Rug, achterkant schouders, biceps','Benen, billen, kuiten','Buik en zijkant van je romp'];
 const LV=[['Kort',3,20],['Middellang',5,35],['Lang',7,50]];
-let S={next:0,level:0,mat:null,weg:{},gewist:[],vuil:false,last:null,undo:null,log:{},draft:null};
+let S={next:0,level:0,mat:null,weg:{},gewist:[],gewicht:[],gewLater:null,vuil:false,last:null,undo:null,log:{},draft:null};
 try{S={...S,...JSON.parse(localStorage.getItem('training')||'{}')}}catch(e){}
 if(S.mat===null)S.mat=S.bench?1:0;
 const save=()=>{try{localStorage.setItem('training',JSON.stringify(S))}catch(e){}};
@@ -310,8 +316,9 @@ function voegSamen(ver){
  const log={};for(const n of new Set([...Object.keys(S.log),...Object.keys(ver.log||{})]))log[n]=uniek(S.log[n],(ver.log||{})[n],x=>Array.isArray(x.r)&&x.r.every(getal)&&x.r.some(Boolean)&&(x.w===null||getal(x.w)));
  S.log=log;S.sessies=uniek(S.sessies,ver.sessies,x=>[0,1,2,3].includes(x.d)).slice(-400);
  if(S.undo&&weg.has(S.undo.t))S.undo=null;
+ S.gewicht=uniek(S.gewicht,ver.gewicht,x=>getal(x.kg)&&x.kg>=30&&x.kg<=250).slice(-300);
  const l=S.sessies.filter(x=>x.d<3).at(-1);if(l){S.last=l;S.next=(l.d+1)%3}}
-const pakket=()=>({log:S.log,sessies:S.sessies,gewist:S.gewist});
+const pakket=()=>({log:S.log,sessies:S.sessies,gewist:S.gewist,...(S.gewicht.length?{gewicht:S.gewicht}:{})});
 const orde=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).sort(([a],[b])=>a<b?-1:1)):v);
 function synchro(){return bezig=bezig||(async()=>{try{
   const ver=await sb('gym_lees')||{};voegSamen(ver);const nu=pakket(),tekst=orde(nu);
@@ -345,8 +352,20 @@ function home(){
  ${vers()?`<button class="res" data-verder>Verder met ${DAYS[S.draft.d].toLowerCase()}, oefening ${S.draft.i+1}</button>`:''}
  ${S.sessies.some(q=>q.d<3&&new Date(q.t).toDateString()===nu.toDateString())&&door!==nu.toDateString()?'<div class="al"><p>Vandaag al getraind</p><button class="sec" data-door>Toch doorgaan</button></div>':[0,1,2].map(d=>`<button class="day ${d===S.next?'next':''}" data-day="${d}"><span><b>${DAYS[d]}</b><span class="mute">${SUB[d]}</span></span>${d===S.next?'<span class="now">Nu aan<br>de beurt</span>':''}</button>`).join('')}
  <button class="day abs" data-day="3"><span><b>Abs</b><span class="mute">Los van je cyclus</span></span></button>
- ${S.undo?'<div class="note"><span class="mute">Laatste sessie bewaard</span><button class="link" data-undo>Ongedaan maken</button></div>':''}<div class="online">${S.vuil?'<button data-nu>Nog niet online bewaard</button>':'<span>Online bewaard</span>'}</div><div style="height:14px;flex:none"></div>`}
-const paneel=()=>`<div class="dim" data-dicht></div><section class="blad" role="dialog" aria-modal="true" aria-label="${DAYS[view]}"><button class="greep" data-dicht aria-label="Sluiten"></button>${zone('duur')}${view===3?'':zone('mat')}<p class="mute som" id="som"></p><button class="go" data-start>Start</button></section>`;
+ ${S.undo?'<div class="note"><span class="mute">Laatste sessie bewaard</span><button class="link" data-undo>Ongedaan maken</button></div>':''}<div class="online"><button data-weeg>${gewNu()?kilo(gewNu().kg)+' kg':'Gewicht'}</button>${S.vuil?'<button data-nu>Nog niet online bewaard</button>':'<span>Online bewaard</span>'}</div><div style="height:14px;flex:none"></div>`}
+/* ---------- gewicht, één keer per week ---------- */
+const kilo=x=>x.toLocaleString('nl-BE',{minimumFractionDigits:1,maximumFractionDigits:1}),gewNu=()=>S.gewicht.at(-1);
+if(window.visualViewport){const kb=()=>document.documentElement.style.setProperty('--kb',Math.max(0,Math.round(innerHeight-visualViewport.height-visualViewport.offsetTop))+'px');for(const n of['resize','scroll'])visualViewport.addEventListener(n,kb)} // boven het toetsenbord
+function vraagGewicht(){const g=gewNu();if(scherm!=='home'||blad||vers()||document.hidden||S.gewLater===new Date().toDateString()||g&&Date.now()-g.t<6.5*864e5)return;blad='gewicht';render(false)}
+function weegBlad(){const l=S.gewicht.slice(-16),g=l.at(-1);let lijn='';
+ if(l.length>1){const a=Math.min(...l.map(x=>x.kg)),b=Math.max(...l.map(x=>x.kg)),sp=Math.max(b-a,1),t0=l[0].t,dt=Math.max(1,g.t-t0),P=l.map(x=>[6+308*(x.t-t0)/dt,72-60*(x.kg-(a+b-sp)/2)/sp]),v=g.kg-l[0].kg;
+  lijn=`<svg class="lijn" viewBox="0 0 320 84" role="img" aria-label="Verloop van je gewicht"><path d="M${P.map(q=>q.map(n=>n.toFixed(1)).join(' ')).join('L')}"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1].toFixed(1)}" r="5.5"/></svg><p class="mute som">${v>=0?'+':'−'}${kilo(Math.abs(v))} kg sinds ${day(l[0].t)}</p>`}
+ return`<div class="dim" data-dicht></div><section class="blad" role="dialog" aria-modal="true" aria-label="Gewicht"><button class="greep" data-dicht aria-label="Sluiten"></button><form class="weeg" id="weeg" novalidate><label for="kilo">Je gewicht</label><div class="inv"><input id="kilo" inputmode="decimal" autocomplete="off" maxlength="5" value="${g?kilo(g.kg):''}" placeholder="0,0"><span>kg</span></div><p class="fout" id="weegfout" role="alert"></p>${lijn}<button class="go">Bewaar</button></form></section>`}
+document.querySelector('.phone').addEventListener('submit',e=>{e.preventDefault();const x=Math.round(parseFloat(document.getElementById('kilo').value.replace(',','.'))*10)/10;
+ if(!(x>=30&&x<=250)){document.getElementById('weegfout').textContent='Vul je gewicht in, bijvoorbeeld 68,5';return}
+ const v=new Date().toDateString();S.gewicht=S.gewicht.filter(g=>{const z=new Date(g.t).toDateString()===v;if(z)S.gewist.push(g.t);return!z});S.gewicht.push({t:Date.now(),kg:x});S.vuil=true;blad=false;render(false);synchro()});
+
+const paneel=()=>blad==='gewicht'?weegBlad():`<div class="dim" data-dicht></div><section class="blad" role="dialog" aria-modal="true" aria-label="${DAYS[view]}"><button class="greep" data-dicht aria-label="Sluiten"></button>${zone('duur')}${view===3?'':zone('mat')}<p class="mute som" id="som"></p><button class="go" data-start>Start</button></section>`;
 function oefening(){
  const L=list(),i=S.draft.i=Math.min(S.draft.i,L.length-1),e=L[i],v=vorig(e.n),h=hist(e.n),laatst=i===L.length-1;
  return`<div class="top"><button class="link" data-home>Terug</button><span class="rust" id="rust"></span></div>
@@ -394,6 +413,7 @@ telefoon.addEventListener('click',ev=>{
  if('pause' in d){if(moved){moved=false;return}paused=!paused;return}
  if('set' in d){const c=S.draft.ex[d.n];c.ok[d.set]=!c.ok[d.set];b.setAttribute('aria-pressed',c.ok[d.set]);if(c.ok[d.set])startRust(d.n,d.set);else if(rust&&rust.n===d.n&&rust.i===+d.set)stopRust();save();return}
  if('dicht' in d){sluit();return}
+ if('weeg' in d){blad='gewicht';render(false);return}
  if('nu' in d){b.textContent='Bewaren';synchro();return}
  if('toon' in d){const f=huidig().f;S.weg[f]?delete S.weg[f]:S.weg[f]=1;render(false);return}
  if('day' in d){view=+d.day;scherm='home';blad=true}
@@ -407,7 +427,7 @@ telefoon.addEventListener('click',ev=>{
  else if('undo' in d){const u=S.undo;S.next=u.next;S.last=u.last;S.draft=u.draft;for(const n of u.keys)S.log[n]=(S.log[n]||[]).filter(x=>x.t!==u.t);S.sessies=S.sessies.filter(q=>q.t!==u.t);S.gewist.push(u.t);S.undo=null;S.vuil=true;synchro()}
  else return;
  render()});
-function sluit(){blad=false;render(false);app.querySelector(`[data-day="${view}"]`)?.focus({preventScroll:true})}
+function sluit(){if(blad==='gewicht')S.gewLater=new Date().toDateString();blad=false;render(false);app.querySelector(`[data-day="${view}"]`)?.focus({preventScroll:true})}
 // schuifzones: tikken, slepen of pijltjes
 let zoneEl=null,greepY=null;
 telefoon.addEventListener('pointerdown',e=>{const z=e.target.closest('.zone');if(z){zoneEl=z;z.setPointerCapture(e.pointerId)}else if(e.target.closest('.greep'))greepY=e.clientY});
@@ -421,8 +441,8 @@ app.addEventListener('pointerdown',e=>{moved=false;if(e.target.dataset.g)drag={k
 addEventListener('pointermove',e=>{if(!drag)return;const d=e.clientX-drag.x;if(Math.abs(d)>5)moved=true;if(moved){yaw[drag.k]=drag.y0-d*.011;if(paused)draw()}});
 for(const n of['pointerup','pointercancel'])addEventListener(n,()=>drag=null);
 const uur=()=>document.getElementById('uur').textContent=new Date().toLocaleTimeString('nl-BE',{hour:'2-digit',minute:'2-digit'});uur();setInterval(uur,15000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(scherm==='home'&&!blad)render(false);synchro()}});
-render();requestAnimationFrame(tick);synchro();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(scherm==='home'&&!blad)render(false);synchro().then(vraagGewicht)}});
+render();requestAnimationFrame(tick);synchro().then(vraagGewicht);
 
 /* ---------- 3D ---------- */
 import('./three.module.min.js').then(T=>{G=make3d(T)}).catch(e=>{console.warn(e);G=false}).then(()=>{if(scherm==='oef'){if(G)draw();else render(false)}});
